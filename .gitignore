@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+
+# Reference media & heavy raw print sources (processed web assets live in public/images/)
+*.mp4
+Asset 8300.*
+Asset 9300.*
+logo.eps
+logo.pdf
+scripts/dish-sources.json

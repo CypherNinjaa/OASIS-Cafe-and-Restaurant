@@ -1,0 +1,165 @@
+@import "tailwindcss";
+
+:root {
+  --oasis-espresso: #4B2800;
+  --oasis-espresso-deep: #331A00;
+  --oasis-caramel: #F2A55D;
+  --oasis-caramel-rich: #D9822B;
+  --oasis-cream: #FBF5EC;
+  --oasis-latte: #F3E6D3;
+  --oasis-sand: #E6CEAC;
+  --oasis-sand-border: #C9A97E;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--oasis-espresso-deep);
+    color: var(--oasis-espresso);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    overflow-x: hidden;
+    background-color: var(--oasis-espresso-deep);
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+}
+
+.font-display {
+  font-family: 'Fraunces', Georgia, serif;
+}
+
+.font-mono-ticket {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Tactile press feedback */
+.oasis-pressable {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.oasis-pressable:active {
+  transform: scale(0.97);
+}
+
+/* Realistic stoneware plate drop shadow */
+.plate-shadow {
+  filter: drop-shadow(0 26px 32px rgba(51, 26, 0, 0.24))
+    drop-shadow(0 8px 12px rgba(51, 26, 0, 0.14));
+}
+
+.plate-shadow-soft {
+  filter: drop-shadow(0 18px 24px rgba(51, 26, 0, 0.2));
+}
+
+/* Marquee continuous loop */
+@keyframes oasis-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.oasis-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: oasis-marquee 28s linear infinite;
+}
+
+.oasis-marquee-wrap:hover .oasis-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Slow circular seal rotation in Bento Collage */
+@keyframes oasis-seal-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.oasis-seal-rotate {
+  animation: oasis-seal-spin 22s linear infinite;
+}
+
+/* Continuous slow lazy-Susan revolution for Set the Table orbital plate ring */
+.oasis-table-revolve {
+  animation: oasis-seal-spin 42s linear infinite;
+}
+
+/* Thermal receipt serrated edge via pure CSS (does not override absolute/relative) */
+.receipt-serrated-bottom::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  height: 10px;
+  background-image:
+    linear-gradient(135deg, #FBF5EC 50%, transparent 50%),
+    linear-gradient(225deg, #FBF5EC 50%, transparent 50%);
+  background-position: top left;
+  background-size: 14px 10px;
+  background-repeat: repeat-x;
+  pointer-events: none;
+}
+
+/* Hover refinements gated to fine-pointer desktop devices */
+@media (hover: hover) and (pointer: fine) {
+  .menu-plate-hover-wrap {
+    transition: transform 320ms var(--ease-out);
+  }
+  .menu-card:hover .menu-plate-hover-wrap {
+    transform: scale(1.07);
+  }
+
+  .bento-card-zoom {
+    transition: transform 360ms var(--ease-out);
+  }
+  .bento-card:hover .bento-card-zoom {
+    transform: scale(1.06);
+  }
+}
+
+/* Hide scrollbars cleanly on mobile horizontal snap rails */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .oasis-marquee-track,
+  .oasis-seal-rotate,
+  .oasis-table-revolve {
+    animation: none !important;
+  }
+}
