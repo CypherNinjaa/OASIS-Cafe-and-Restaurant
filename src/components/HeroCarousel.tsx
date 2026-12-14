@@ -102,25 +102,6 @@ export function HeroCarousel({
       style={{ backgroundColor: activeBg }}
       className="relative w-full overflow-hidden transition-colors duration-700 ease-out select-none"
     >
-      {/* Subtle oversized background botanical silhouettes echoing reference video edges */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 1440 760"
-        className={`pointer-events-none absolute inset-0 w-full h-full transition-opacity duration-700 ${
-          isDarkHero ? 'opacity-[0.14]' : 'opacity-[0.09]'
-        }`}
-        preserveAspectRatio="xMidYMid slice"
-      >
-        <path
-          d="M-60 440 C 70 330, 175 405, 195 555 C 125 655, 10 660, -60 595 Z"
-          fill={isDarkHero ? '#331A00' : '#4B2800'}
-        />
-        <path
-          d="M1500 390 C 1355 340, 1280 450, 1315 585 C 1390 660, 1475 630, 1510 535 Z"
-          fill={isDarkHero ? '#331A00' : '#4B2800'}
-        />
-      </svg>
-
       <Navbar
         cartCount={cartCount}
         isDarkHero={isDarkHero}

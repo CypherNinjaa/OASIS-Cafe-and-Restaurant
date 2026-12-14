@@ -15,18 +15,47 @@ import { PassReviews } from './components/PassReviews';
 import { FooterCta } from './components/FooterCta';
 import { MobileBottomDock } from './components/MobileBottomDock';
 import { FullMenuPage } from './components/FullMenuPage';
+import { LegalPage } from './components/LegalPage';
 import {
   TableTrayDrawer,
   BookingModal,
   type CartEntry,
 } from './components/OrderAndBookingDrawers';
 
-type ActiveView = 'home' | 'menu';
+type ActiveView = 'home' | 'menu' | 'legal';
+
+function getViewFromLocation(): ActiveView {
+  const hash = window.location.hash.toLowerCase();
+  if (hash === '#/menu') return 'menu';
+  if (hash === '#/legal' || hash === '#/terms' || hash === '#/privacy') {
+    return 'legal';
+  }
+  return 'home';
+}
+
+const VIEW_SEO: Record<ActiveView, { title: string; description: string }> = {
+  home: {
+    title:
+      'Oasis Cafe & Restro — Best Cafe & Restaurant on Boring Road Chauraha, Patna',
+    description:
+      'Oasis Cafe & Restro at Jagdish Complex, Boring Road Chauraha, Patna. 250+ Tandoor, North Indian, Chinese, South Indian, Pasta, Cold Coffee & Shakes. 10% Opening & Student ID Discount, 15% Birthday & Kitty Party Offer. Book a table on WhatsApp.',
+  },
+  menu: {
+    title:
+      'Full Menu (256 Dishes) — Oasis Cafe & Restro, Boring Road Chauraha, Patna',
+    description:
+      'Explore the complete 256-item menu of Oasis Cafe & Restro, Boring Road Chauraha, Patna: Paneer Tikka, Hyderabadi Biryani, Butter Chicken, Dosas, Cold Coffee, Shakes, Mojitos & Desserts.',
+  },
+  legal: {
+    title:
+      'Terms, Offers & Privacy Policy — Oasis Cafe & Restro, Boring Road, Patna',
+    description:
+      'Billing & GST counter policy, Student ID & Opening discount terms, WhatsApp order policy, and guest review privacy details for Oasis Cafe & Restro, Patna.',
+  },
+};
 
 export function App() {
-  const [view, setView] = useState<ActiveView>(() =>
-    window.location.hash === '#/menu' ? 'menu' : 'home',
-  );
+  const [view, setView] = useState<ActiveView>(() => getViewFromLocation());
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [isTrayOpen, setIsTrayOpen] = useState(false);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
@@ -35,15 +64,31 @@ export function App() {
 
   useEffect(() => {
     const onHashChange = () => {
-      setView(window.location.hash === '#/menu' ? 'menu' : 'home');
+      setView(getViewFromLocation());
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  // Keep document title & meta description synchronized per view for Googlebot & UX
+  useEffect(() => {
+    const meta = VIEW_SEO[view];
+    document.title = meta.title;
+    const descTag = document.querySelector('meta[name="description"]');
+    if (descTag) {
+      descTag.setAttribute('content', meta.description);
+    }
+  }, [view]);
+
   const openFullMenu = () => {
     window.history.pushState(null, '', '#/menu');
     setView('menu');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
+
+  const openLegal = () => {
+    window.history.pushState(null, '', '#/legal');
+    setView('legal');
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
@@ -88,24 +133,20 @@ export function App() {
     [quantities],
   );
 
-  const cartSubtotal = useMemo(
-    () =>
-      cartItems.reduce((sum, item) => sum + item.dish.price * item.qty, 0),
-    [cartItems],
-  );
-
   return (
     <MotionConfig reducedMotion="user">
       {view === 'menu' ? (
         <FullMenuPage
           quantities={quantities}
           cartCount={cartCount}
-          cartSubtotal={cartSubtotal}
           onAddDish={handleAddDish}
           onDecrementDish={handleDecrementDish}
           onOpenCart={() => setIsTrayOpen(true)}
           onBackHome={backToHome}
+          onOpenLegal={openLegal}
         />
+      ) : view === 'legal' ? (
+        <LegalPage onBackHome={backToHome} onOpenFullMenu={openFullMenu} />
       ) : (
         <div className="min-h-screen bg-[#331A00] text-[#4B2800]">
           <HeroCarousel
@@ -117,33 +158,36 @@ export function App() {
             onOpenFullMenu={openFullMenu}
           />
 
-          <MarqueeAndPromise />
+          <main>
+            <MarqueeAndPromise />
 
-          <BentoCollage onOpenFullMenu={openFullMenu} />
+            <BentoCollage onOpenFullMenu={openFullMenu} />
 
-          <MenuSection
-            dishes={HERO_DISHES}
-            quantities={quantities}
-            onAddDish={handleAddDish}
-            onDecrementDish={handleDecrementDish}
-            onOpenFullMenu={openFullMenu}
-          />
+            <MenuSection
+              dishes={HERO_DISHES}
+              quantities={quantities}
+              onAddDish={handleAddDish}
+              onDecrementDish={handleDecrementDish}
+              onOpenFullMenu={openFullMenu}
+            />
 
-          <CraftSteps />
+            <CraftSteps />
 
-          <TableConfigurator
-            guests={guests}
-            onChangeGuests={setGuests}
-            slotId={slotId}
-            onChangeSlot={setSlotId}
-            onReserveClick={() => setIsBookingOpen(true)}
-          />
+            <TableConfigurator
+              guests={guests}
+              onChangeGuests={setGuests}
+              slotId={slotId}
+              onChangeSlot={setSlotId}
+              onReserveClick={() => setIsBookingOpen(true)}
+            />
 
-          <PassReviews />
+            <PassReviews />
+          </main>
 
           <FooterCta
             onOpenBooking={() => setIsBookingOpen(true)}
             onOpenFullMenu={openFullMenu}
+            onOpenLegal={openLegal}
           />
 
           <MobileBottomDock

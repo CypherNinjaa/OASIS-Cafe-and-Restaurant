@@ -1,10 +1,18 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Minus,
+  Plus,
+  MessageCircle,
+  PartyPopper,
+} from 'lucide-react';
 import {
   HERO_DISHES,
   GUEST_OPTIONS,
   TABLE_SLOTS,
   OASIS_LOCATION,
+  buildWhatsAppUrl,
 } from '../data/oasisData';
 
 interface TableConfiguratorProps {
@@ -15,6 +23,9 @@ interface TableConfiguratorProps {
   onReserveClick: () => void;
 }
 
+const STEPPER_LADDER = [1, 2, 4, 6, 8, 10, 12, 15, 20, 25, 30] as const;
+const MAX_GUESTS = 100;
+
 export function TableConfigurator({
   guests,
   onChangeGuests,
@@ -22,24 +33,39 @@ export function TableConfigurator({
   onChangeSlot,
   onReserveClick,
 }: TableConfiguratorProps) {
-  const plateCount = guests >= 6 ? 6 : guests;
+  const plateCount = Math.min(6, Math.max(1, guests));
   const displayedDishes = HERO_DISHES.slice(0, plateCount);
   const selectedSlot =
     TABLE_SLOTS.find((s) => s.id === slotId) ?? TABLE_SLOTS[2];
-  const estimatedBill = guests * OASIS_LOCATION.avgGuestSpend;
+  const isLargeGroup = guests >= 10;
 
-  const currentGuestIdx = Math.max(
-    0,
-    GUEST_OPTIONS.indexOf(guests as (typeof GUEST_OPTIONS)[number]),
-  );
+  const setClampedGuests = (value: number) => {
+    const next = Math.max(1, Math.min(MAX_GUESTS, Math.round(value)));
+    onChangeGuests(next);
+  };
 
   const stepGuests = (delta: -1 | 1) => {
-    const nextIdx = Math.max(
-      0,
-      Math.min(GUEST_OPTIONS.length - 1, currentGuestIdx + delta),
-    );
-    onChangeGuests(GUEST_OPTIONS[nextIdx]);
+    if (delta > 0) {
+      const nextStep = STEPPER_LADDER.find((n) => n > guests);
+      setClampedGuests(nextStep ?? guests + 5);
+    } else {
+      const prevSteps = STEPPER_LADDER.filter((n) => n < guests);
+      const prevStep = prevSteps[prevSteps.length - 1];
+      setClampedGuests(prevStep ?? 1);
+    }
   };
+
+  const quickWhatsAppUrl = buildWhatsAppUrl(
+    [
+      'Hello Oasis Cafe & Restro!',
+      'I would like to reserve a table:',
+      '',
+      `• Guests: ${guests} ${guests === 1 ? 'Guest' : 'Guests'}${isLargeGroup ? ' (Large Group / Party)' : ''}`,
+      `• Preferred Slot: ${selectedSlot.label} (${selectedSlot.time})`,
+      '',
+      'Please confirm table availability.',
+    ].join('\n'),
+  );
 
   const startAngle =
     plateCount === 1
@@ -68,11 +94,12 @@ export function TableConfigurator({
             <em className="italic font-semibold text-[#F2A55D]">table.</em>
           </h2>
           <p className="mt-2.5 md:mt-4 text-sm sm:text-base text-[#FBF5EC]/75 max-w-md leading-relaxed">
-            Pick your party size and dining slot at our Boring Road dining room.
-            Walk-ins welcome, or lock in your table in seconds.
+            Pick your party size and dining slot at our Boring Road Chauraha
+            dining room. Solo coffee, family dinner, or 10+ group celebrations —
+            reserve directly on WhatsApp.
           </p>
 
-          {/* Party Size Selector */}
+          {/* Party Size Selector (Quick presets + 10+ Custom Group Support) */}
           <div className="mt-5 md:mt-8">
             <label className="block text-xs sm:text-sm font-medium text-[#FBF5EC]/75 mb-2.5">
               Guests
@@ -97,7 +124,87 @@ export function TableConfigurator({
                   </button>
                 );
               })}
+
+              <button
+                type="button"
+                onClick={() => onChangeGuests(isLargeGroup ? guests : 10)}
+                aria-pressed={isLargeGroup}
+                data-testid="guests-pill-10plus"
+                className={`oasis-pressable h-10 md:h-11 px-3.5 rounded-xl text-sm font-bold border ${
+                  isLargeGroup
+                    ? 'bg-[#F2A55D] text-[#331A00] border-[#F2A55D]'
+                    : 'bg-[#4B2800] text-[#F2A55D] border-[#F2A55D]/35 hover:border-[#F2A55D]'
+                }`}
+              >
+                {isLargeGroup ? `${guests} Guests` : '10+ Group'}
+              </button>
             </div>
+
+            {/* Custom Party Size Controls when 10+ Group is active */}
+            {isLargeGroup && (
+              <div
+                data-testid="large-group-controls"
+                className="mt-3 rounded-2xl bg-[#4B2800] border border-[#F2A55D]/35 p-3.5 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs font-semibold text-[#FBF5EC]/85">
+                    Exact headcount (up to {MAX_GUESTS})
+                  </span>
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setClampedGuests(guests - 1)}
+                      aria-label="Decrease guests"
+                      className="oasis-pressable w-8 h-8 rounded-lg bg-[#331A00] text-[#F2A55D] border border-[#F2A55D]/25 flex items-center justify-center hover:bg-[#F2A55D] hover:text-[#331A00]"
+                    >
+                      <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <input
+                      type="number"
+                      min={1}
+                      max={MAX_GUESTS}
+                      data-testid="custom-guests-input"
+                      aria-label="Custom number of guests"
+                      value={guests}
+                      onChange={(e) => {
+                        const parsed = parseInt(e.target.value, 10);
+                        if (!Number.isNaN(parsed)) setClampedGuests(parsed);
+                      }}
+                      className="w-16 h-8 rounded-lg bg-[#331A00] border border-[#F2A55D]/35 text-center text-sm font-bold text-[#FBF5EC] focus:outline-none focus:border-[#F2A55D]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setClampedGuests(guests + 1)}
+                      aria-label="Increase guests"
+                      className="oasis-pressable w-8 h-8 rounded-lg bg-[#331A00] text-[#F2A55D] border border-[#F2A55D]/25 flex items-center justify-center hover:bg-[#F2A55D] hover:text-[#331A00]"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[10, 15, 20, 30, 50].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setClampedGuests(preset)}
+                      className={`oasis-pressable rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
+                        guests === preset
+                          ? 'bg-[#F2A55D] text-[#331A00] border-[#F2A55D]'
+                          : 'bg-[#331A00]/65 text-[#FBF5EC]/80 border-[#F2A55D]/20 hover:border-[#F2A55D]'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                  <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-bold text-[#F2A55D]">
+                    <PartyPopper className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>15% Birthday &amp; Kitty Party OFF</span>
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Dining Slot Selector */}
@@ -132,7 +239,7 @@ export function TableConfigurator({
             </div>
           </div>
 
-          {/* Dynamic Table Estimate + CTA */}
+          {/* Dynamic Table Estimate + WhatsApp Booking CTAs */}
           <div className="mt-6 md:mt-9 pt-5 md:pt-7 border-t border-[#FBF5EC]/15">
             <div className="flex items-baseline gap-2.5">
               <span className="font-display font-black text-3xl sm:text-5xl text-[#F2A55D] tabular-nums">
@@ -144,24 +251,37 @@ export function TableConfigurator({
             </div>
             <p className="mt-1 text-xs sm:text-sm text-[#FBF5EC]/65">
               {guests} {guests === 1 ? 'guest' : 'guests'} ·{' '}
-              {selectedSlot.label} ({selectedSlot.time}) · Est. ~₹
-              {estimatedBill} · Zero booking fee
+              {selectedSlot.label} ({selectedSlot.time}) · Final bill &amp;
+              offers calculated at counter
             </p>
 
-            <button
-              type="button"
-              onClick={onReserveClick}
-              className="oasis-pressable mt-5 md:mt-6 w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#F2A55D] hover:bg-[#F5B97E] text-[#331A00] px-7 py-3.5 text-sm sm:text-base font-bold shadow-[0_12px_28px_rgba(0,0,0,0.28)]"
-            >
-              <span>Reserve this table</span>
-              <span aria-hidden="true">→</span>
-            </button>
+            <div className="mt-5 md:mt-6 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={onReserveClick}
+                data-testid="reserve-table-btn"
+                className="oasis-pressable flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-full bg-[#F2A55D] hover:bg-[#F5B97E] text-[#331A00] px-7 py-3.5 text-sm sm:text-base font-bold shadow-[0_12px_28px_rgba(0,0,0,0.28)]"
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                <span>Reserve via WhatsApp</span>
+              </button>
+
+              <a
+                href={quickWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="quick-whatsapp-book-link"
+                className="oasis-pressable inline-flex items-center justify-center gap-1.5 rounded-full border border-[#F2A55D]/40 bg-[#4B2800] hover:bg-[#F2A55D]/15 text-[#F2A55D] px-4 py-3.5 text-xs sm:text-sm font-semibold"
+              >
+                <span>Direct chat</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
           </div>
         </div>
 
-        {/* Right Live Circular Dining Table + Top `< Guests >` Stepper (Video 0:19.0–0:20.0) */}
+        {/* Right Live Circular Dining Table + Top `< Guests >` Stepper */}
         <div className="lg:col-span-7 flex flex-col items-center justify-center gap-5">
-          {/* Mini `< Guests >` quick-stepper matching reference video 0:19.0 */}
           <div
             data-testid="table-top-stepper"
             className="inline-flex items-center gap-8 text-sm font-semibold text-[#FBF5EC]/80"
@@ -169,17 +289,19 @@ export function TableConfigurator({
             <button
               type="button"
               onClick={() => stepGuests(-1)}
-              disabled={currentGuestIdx === 0}
+              disabled={guests <= 1}
               aria-label="Fewer guests"
               className="oasis-pressable w-8 h-8 rounded-full hover:bg-[#FBF5EC]/12 disabled:opacity-30 flex items-center justify-center"
             >
               <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             </button>
-            <span className="tracking-wide text-[#FBF5EC]">Guests</span>
+            <span className="tracking-wide text-[#FBF5EC]">
+              {isLargeGroup ? 'Group Size' : 'Guests'}
+            </span>
             <button
               type="button"
               onClick={() => stepGuests(1)}
-              disabled={currentGuestIdx === GUEST_OPTIONS.length - 1}
+              disabled={guests >= MAX_GUESTS}
               aria-label="More guests"
               className="oasis-pressable w-8 h-8 rounded-full hover:bg-[#FBF5EC]/12 disabled:opacity-30 flex items-center justify-center"
             >
@@ -201,7 +323,7 @@ export function TableConfigurator({
 
             <div className="text-center z-10 pointer-events-none select-none">
               <span className="block text-xs sm:text-sm font-medium text-[#FBF5EC]/70 mb-0.5">
-                for
+                {isLargeGroup ? 'party of' : 'for'}
               </span>
               <span
                 data-testid="table-center-count"
@@ -211,7 +333,7 @@ export function TableConfigurator({
               </span>
             </div>
 
-            {/* Continuously revolving orbital plate ring (center "for N" stays upright & stationary) */}
+            {/* Continuously revolving orbital plate ring */}
             <div
               data-testid="table-revolving-ring"
               className="oasis-table-revolve absolute inset-0 pointer-events-none"

@@ -13,13 +13,15 @@ import {
   CheckCircle2,
   ArrowUpRight,
   Send,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import { OASIS_LOCATION, type PassReview } from '../data/oasisData';
 import {
+  buildDisplayedReviews,
   fetchSharedReviews,
   isRemoteReviewsEnabled,
-  loadLocalGuestReviews,
-  mergeReviews,
+  loadCachedRemoteReviews,
   submitGuestReview,
 } from '../services/reviewsApi';
 
@@ -108,8 +110,13 @@ export function PassReviews() {
   const mobileTopCardRef = useRef<HTMLElement>(null);
   const hasPlayedPrintEntranceRef = useRef(false);
 
+  const remoteEnabled = isRemoteReviewsEnabled();
+  const [liveSheetReviews, setLiveSheetReviews] = useState<PassReview[]>(() =>
+    loadCachedRemoteReviews(),
+  );
+
   const [reviews, setReviews] = useState<PassReview[]>(() =>
-    mergeReviews([], loadLocalGuestReviews()),
+    buildDisplayedReviews(loadCachedRemoteReviews()),
   );
   const [showAllDesktop, setShowAllDesktop] = useState(false);
   const [mobileIndex, setMobileIndex] = useState(0);
@@ -123,28 +130,29 @@ export function PassReviews() {
   const [hoverRating, setHoverRating] = useState(0);
   const [quote, setQuote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSlowSubmit, setIsSlowSubmit] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [submittedInfo, setSubmittedInfo] = useState<{
-    review: PassReview;
-    syncedToSheet: boolean;
-  } | null>(null);
+  const [submittedReview, setSubmittedReview] = useState<PassReview | null>(
+    null,
+  );
 
-  // Load shared public reviews from Google Sheets Apps Script when configured
+  // Background stale-while-revalidate fetch from Google Sheets (instant first paint, 8s timeout + 1 retry)
   useEffect(() => {
-    if (!isRemoteReviewsEnabled()) return;
+    if (!remoteEnabled) return;
     let active = true;
     fetchSharedReviews()
       .then((remote) => {
-        if (!active || !remote.length) return;
-        setReviews(mergeReviews(remote, loadLocalGuestReviews()));
+        if (!active) return;
+        setLiveSheetReviews(remote);
+        setReviews(buildDisplayedReviews(remote));
       })
       .catch(() => {
-        // Silently keep local + curated reviews if network fails
+        // Silently keep cached/starter reviews when offline or slow network times out
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [remoteEnabled]);
 
   const total = reviews.length;
   const safeMobileIndex = total > 0 ? mobileIndex % total : 0;
@@ -425,19 +433,23 @@ export function PassReviews() {
   );
 
   const openWriteModal = () => {
-    setSubmittedInfo(null);
+    setSubmittedReview(null);
     setFormError(null);
+    setIsSlowSubmit(false);
     setIsWriteOpen(true);
   };
 
   const closeWriteModal = () => {
+    if (isSubmitting) return;
     setIsWriteOpen(false);
-    setSubmittedInfo(null);
+    setSubmittedReview(null);
     setFormError(null);
+    setIsSlowSubmit(false);
   };
 
   const handleSubmitReview = async (e: FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (guestName.trim().length < 2) {
       setFormError('Please enter your name.');
       return;
@@ -449,6 +461,12 @@ export function PassReviews() {
 
     setFormError(null);
     setIsSubmitting(true);
+    setIsSlowSubmit(false);
+
+    const slowTimer = window.setTimeout(() => {
+      setIsSlowSubmit(true);
+    }, 3500);
+
     try {
       const result = await submitGuestReview({
         guestName,
@@ -458,15 +476,33 @@ export function PassReviews() {
         footerMeta: visitVibe,
       });
 
-      setReviews((prev) => mergeReviews([result.review], prev));
+      if (!result.ok) {
+        // Keep all entered fields intact so the guest can retry in one tap
+        setFormError(result.message);
+        return;
+      }
+
+      const nextLive = [result.review, ...liveSheetReviews];
+      setLiveSheetReviews(nextLive);
+      setReviews(buildDisplayedReviews(nextLive));
       setMobileIndex(0);
-      setSubmittedInfo(result);
+      setSubmittedReview(result.review);
       setGuestName('');
       setDishTried('');
       setQuote('');
       setRating(5);
+
+      // Refresh silently in background to match exact Google Sheet order
+      fetchSharedReviews()
+        .then((fresh) => {
+          setLiveSheetReviews(fresh);
+          setReviews(buildDisplayedReviews(fresh));
+        })
+        .catch(() => {});
     } finally {
+      window.clearTimeout(slowTimer);
       setIsSubmitting(false);
+      setIsSlowSubmit(false);
     }
   };
 
@@ -680,7 +716,7 @@ export function PassReviews() {
                 </button>
               </div>
 
-              {submittedInfo ? (
+              {submittedReview ? (
                 <div
                   data-testid="review-submitted-state"
                   className="p-6 sm:p-7 text-center"
@@ -694,22 +730,19 @@ export function PassReviews() {
                   <p className="mt-1.5 text-sm text-[#4B2800]/75">
                     Thank you,{' '}
                     <span className="font-bold">
-                      {submittedInfo.review.guestName}
+                      {submittedReview.guestName}
                     </span>
-                    . Your receipt ticket ({submittedInfo.review.ticketId}) is
-                    now live on our review wall
-                    {submittedInfo.syncedToSheet
-                      ? ' for all guests to read.'
-                      : '.'}
+                    . Your receipt ticket ({submittedReview.ticketId}) is now
+                    live on our review wall for all guests to read.
                   </p>
 
                   <div className="mt-5 rounded-2xl bg-[#FFFDF9] border border-dashed border-[#4B2800]/25 p-4 text-left">
                     <div className="flex items-center justify-between font-mono-ticket text-[11px] text-[#4B2800]/65">
-                      <span>{submittedInfo.review.ticketId}</span>
-                      <span>{submittedInfo.review.timestamp}</span>
+                      <span>{submittedReview.ticketId}</span>
+                      <span>{submittedReview.timestamp}</span>
                     </div>
                     <div className="mt-2 flex items-center gap-0.5 text-[#D9822B]">
-                      {Array.from({ length: submittedInfo.review.rating }).map(
+                      {Array.from({ length: submittedReview.rating }).map(
                         (_, i) => (
                           <Star
                             key={i}
@@ -720,7 +753,7 @@ export function PassReviews() {
                       )}
                     </div>
                     <p className="mt-2 font-display italic text-base text-[#4B2800]">
-                      {submittedInfo.review.quote}
+                      {submittedReview.quote}
                     </p>
                   </div>
 
@@ -884,21 +917,58 @@ export function PassReviews() {
                   </div>
 
                   {formError && (
-                    <p className="text-xs font-semibold text-[#B83227]">
-                      {formError}
-                    </p>
+                    <div
+                      role="alert"
+                      data-testid="review-form-error"
+                      className="rounded-2xl bg-[#B83227]/10 border border-[#B83227]/25 px-3.5 py-2.5 text-xs text-[#8C1D14] flex items-start gap-2"
+                    >
+                      <AlertCircle
+                        className="w-4 h-4 shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <div className="space-y-1">
+                        <p className="font-semibold leading-snug">
+                          {formError}
+                        </p>
+                        <a
+                          href={OASIS_LOCATION.mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-bold underline underline-offset-2 hover:text-[#4B2800]"
+                        >
+                          <span>Or leave a review on Google Maps</span>
+                          <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                        </a>
+                      </div>
+                    </div>
                   )}
 
                   <button
                     type="submit"
                     disabled={isSubmitting}
                     data-testid="review-submit-btn"
-                    className="oasis-pressable w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#4B2800] hover:bg-[#331A00] disabled:opacity-60 text-[#F2A55D] py-3.5 text-sm font-bold"
+                    className="oasis-pressable w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#4B2800] hover:bg-[#331A00] disabled:opacity-70 text-[#F2A55D] py-3.5 text-sm font-bold"
                   >
-                    <Send className="w-4 h-4" aria-hidden="true" />
-                    <span>
-                      {isSubmitting ? 'Printing ticket...' : 'Pin review to pass'}
-                    </span>
+                    {isSubmitting ? (
+                      <>
+                        <Loader2
+                          className="w-4 h-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {isSlowSubmit
+                            ? 'Slow connection, still sending...'
+                            : 'Sending review...'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4" aria-hidden="true" />
+                        <span>
+                          {formError ? 'Try again' : 'Pin review to pass'}
+                        </span>
+                      </>
+                    )}
                   </button>
                 </form>
               )}

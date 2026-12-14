@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+>
+  <url>
+    <loc>https://cypherninjaa.github.io/OASIS-Cafe-and-Restaurant/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://cypherninjaa.github.io/OASIS-Cafe-and-Restaurant/images/brand/og-cover.jpg</image:loc>
+      <image:title>Oasis Cafe &amp; Restro — Boring Road Chauraha, Patna</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://cypherninjaa.github.io/OASIS-Cafe-and-Restaurant/images/dishes/plate-paneer-tikka.png</image:loc>
+      <image:title>Tandoori Paneer Tikka at Oasis Cafe &amp; Restro Patna</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://cypherninjaa.github.io/OASIS-Cafe-and-Restaurant/images/dishes/plate-hyderabadi-biryani.png</image:loc>
+      <image:title>Chicken Hyderabadi Biryani at Oasis Cafe &amp; Restro Patna</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://cypherninjaa.github.io/OASIS-Cafe-and-Restaurant/images/dishes/plate-butter-chicken.png</image:loc>
+      <image:title>Butter Chicken at Oasis Cafe &amp; Restro Patna</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://cypherninjaa.github.io/OASIS-Cafe-and-Restaurant/images/dishes/plate-sizzling-brownie.png</image:loc>
+      <image:title>Sizzling Brownie with Ice Cream at Oasis Cafe &amp; Restro Patna</image:title>
+    </image:image>
+  </url>
+</urlset>

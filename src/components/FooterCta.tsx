@@ -10,9 +10,14 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 interface FooterCtaProps {
   onOpenBooking: () => void;
   onOpenFullMenu: () => void;
+  onOpenLegal: () => void;
 }
 
-export function FooterCta({ onOpenBooking, onOpenFullMenu }: FooterCtaProps) {
+export function FooterCta({
+  onOpenBooking,
+  onOpenFullMenu,
+  onOpenLegal,
+}: FooterCtaProps) {
   const ctaRef = useRef<HTMLElement>(null);
   const { lat, lng } = OASIS_LOCATION.coordinates;
 
@@ -89,26 +94,11 @@ export function FooterCta({ onOpenBooking, onOpenFullMenu }: FooterCtaProps) {
 
   return (
     <>
-      {/* Bold Caramel CTA Banner framed by organic accents + corner parallax plates (Video 0:22) */}
+      {/* Bold Caramel CTA Banner framed by corner parallax plates */}
       <section
         ref={ctaRef}
         className="relative bg-[#E8964A] text-[#331A00] overflow-hidden py-14 sm:py-28 px-5 sm:px-6"
       >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 1440 480"
-          className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.14]"
-          preserveAspectRatio="xMidYMid slice"
-        >
-          <path
-            d="M-40 20 C 90 -10, 180 75, 165 180 C 90 220, -10 190, -40 120 Z"
-            fill="#4B2800"
-          />
-          <path
-            d="M1480 460 C 1340 490, 1255 390, 1280 285 C 1355 245, 1455 280, 1480 360 Z"
-            fill="#4B2800"
-          />
-        </svg>
         <img
           src="images/dishes/plate-paneer-tikka.png"
           alt=""
@@ -242,6 +232,17 @@ export function FooterCta({ onOpenBooking, onOpenFullMenu }: FooterCtaProps) {
                 <span>Google Maps</span>
                 <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
               </a>
+              <a
+                href="#/legal"
+                data-testid="footer-legal-link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenLegal();
+                }}
+                className="hover:text-[#FBF5EC]"
+              >
+                Terms &amp; Privacy
+              </a>
             </div>
           </div>
 
@@ -272,10 +273,22 @@ export function FooterCta({ onOpenBooking, onOpenFullMenu }: FooterCtaProps) {
 
         <div className="max-w-[1320px] mx-auto pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#FBF5EC]/55">
           <span>
-            © {new Date().getFullYear()} Oasis Cafe &amp; Restro · Boring Road,
-            Patna
+            © {new Date().getFullYear()} Oasis Cafe &amp; Restro · Boring Road
+            Chauraha, Patna
           </span>
-          <span>Freshly roasted &amp; cooked to order daily</span>
+          <span>
+            Final bill, GST &amp; offers calculated at counter ·{' '}
+            <a
+              href="#/legal"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenLegal();
+              }}
+              className="underline underline-offset-2 text-[#F2A55D]/85 hover:text-[#FBF5EC]"
+            >
+              Legal &amp; Terms
+            </a>
+          </span>
         </div>
       </footer>
     </>

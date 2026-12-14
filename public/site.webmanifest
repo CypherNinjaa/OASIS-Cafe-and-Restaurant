@@ -1,0 +1,16 @@
+{
+  "name": "Oasis Cafe & Restro — Boring Road Chauraha, Patna",
+  "short_name": "Oasis Cafe",
+  "description": "Artisanal cafe & family restaurant at Jagdish Complex, Boring Road Chauraha, Patna serving 250+ Tandoor, North Indian, Chinese, South Indian, Cafe & Beverage specialties.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#331A00",
+  "theme_color": "#331A00",
+  "icons": [
+    {
+      "src": "images/brand/chef-mark-gold.png",
+      "sizes": "347x450",
+      "type": "image/png"
+    }
+  ]
+}

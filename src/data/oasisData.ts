@@ -68,6 +68,7 @@ export const OASIS_LOCATION = {
   fullAddress:
     'Jagdish Complex, Above Fashion Camp, Boring Road Chauraha, Patna, Bihar 800023',
   phones: ['9631433477', '7070095467'] as const,
+  whatsappNumber: '917070095467',
   coordinates: {
     lat: 25.6141129,
     lng: 85.1168213,
@@ -77,6 +78,10 @@ export const OASIS_LOCATION = {
   hours: 'Open Daily · 11:00 AM – 11:00 PM',
   avgGuestSpend: 350,
 } as const;
+
+export function buildWhatsAppUrl(message: string): string {
+  return `https://wa.me/${OASIS_LOCATION.whatsappNumber}?text=${encodeURIComponent(message)}`;
+}
 
 export const OASIS_OFFERS: OasisOffer[] = [
   {

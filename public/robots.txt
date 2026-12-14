@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cypherninjaa.github.io/OASIS-Cafe-and-Restaurant/sitemap.xml
