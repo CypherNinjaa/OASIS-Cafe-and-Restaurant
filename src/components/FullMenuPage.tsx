@@ -12,11 +12,15 @@ import {
   ShoppingBag,
   MapPin,
   Sparkles,
+  GraduationCap,
+  PartyPopper,
+  Phone,
 } from 'lucide-react';
 import {
   FULL_MENU_ITEMS,
   FULL_MENU_SECTIONS,
   OASIS_LOCATION,
+  OASIS_OFFERS,
   type FullMenuItem,
   type FullMenuSectionName,
   type OasisDish,
@@ -148,11 +152,11 @@ export function FullMenuPage({
             <span>Home</span>
           </button>
 
-          <div className="inline-flex items-center rounded-xl bg-[#4B2800] px-2.5 py-1 border border-[#F2A55D]/25">
+          <div className="inline-flex items-center rounded-xl bg-[#4B2800] px-3 py-1.5 border border-[#F2A55D]/25">
             <img
               src="images/brand/logo-horizontal-gold.png"
               alt="Oasis Cafe & Restro"
-              className="h-7 w-auto object-contain"
+              className="h-9 sm:h-10 w-auto object-contain"
             />
           </div>
 
@@ -183,27 +187,100 @@ export function FullMenuPage({
                   4.9
                 </span>
                 <span className="text-xs text-[#FBF5EC]/75 font-medium">
-                  2.4K+ Patna ratings · ₹450 for two
+                  {FULL_MENU_ITEMS.length} dishes · ₹350 avg per guest
                 </span>
               </div>
               <h1 className="font-display font-bold text-2xl sm:text-4xl tracking-[-0.02em] text-[#FBF5EC]">
                 Oasis Cafe &amp; Restro
               </h1>
               <p className="mt-1 text-xs sm:text-sm text-[#F2A55D] font-medium">
-                Artisanal Cafe · Italian · Wood-Fired Flatbreads · Specialty Coffee
+                Tandoor · North Indian · Chinese · Cafe · South Indian · Shakes &amp; Mojitos
               </p>
             </div>
 
             <div className="flex flex-wrap sm:flex-col items-start sm:items-end gap-2 text-xs text-[#FBF5EC]/80">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4B2800] border border-[#F2A55D]/20 px-3 py-1">
                 <MapPin className="w-3.5 h-3.5 text-[#F2A55D]" aria-hidden="true" />
-                Boring Road, Patna
+                Jagdish Complex, Boring Rd Chauraha
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4B2800] border border-[#F2A55D]/20 px-3 py-1">
                 <Clock className="w-3.5 h-3.5 text-[#F2A55D]" aria-hidden="true" />
                 15–20 mins · Open 11 AM – 11 PM
               </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {OASIS_LOCATION.phones.map((num) => (
+                  <a
+                    key={num}
+                    href={`tel:+91${num}`}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#4B2800] border border-[#F2A55D]/25 px-3 py-1 text-[#F2A55D] font-semibold hover:bg-[#F2A55D] hover:text-[#331A00] transition-colors"
+                  >
+                    <Phone className="w-3 h-3" aria-hidden="true" />
+                    <span>{num}</span>
+                  </a>
+                ))}
+              </div>
             </div>
+          </div>
+
+          {/* Highlighted Discounts Bar — 10% Opening, 10% Student ID, 15% Birthday & Kitty Party */}
+          <div className="mt-4 pt-4 border-t border-[#FBF5EC]/15 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {OASIS_OFFERS.map((offer, idx) => {
+              const Icon =
+                idx === 0
+                  ? Sparkles
+                  : idx === 2
+                    ? PartyPopper
+                    : GraduationCap;
+              const isWarm = idx === 0;
+              const isCream = idx === 2;
+              return (
+                <div
+                  key={offer.id}
+                  className={`rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 border ${
+                    isWarm
+                      ? 'bg-[#F2A55D] text-[#331A00] border-[#FBF5EC]/30'
+                      : isCream
+                        ? 'bg-[#FBF5EC] text-[#331A00] border-[#F2A55D]/45'
+                        : 'bg-[#4B2800] text-[#FBF5EC] border-[#F2A55D]/40'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                        isWarm || isCream
+                          ? 'bg-[#331A00] text-[#F2A55D]'
+                          : 'bg-[#F2A55D] text-[#331A00]'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold leading-tight truncate">
+                        {offer.title}
+                      </div>
+                      <div
+                        className={`text-[10px] truncate ${
+                          isWarm || isCream
+                            ? 'text-[#331A00]/75'
+                            : 'text-[#FBF5EC]/75'
+                        }`}
+                      >
+                        {offer.badge}
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black ${
+                      isWarm || isCream
+                        ? 'bg-[#331A00] text-[#F2A55D]'
+                        : 'bg-[#F2A55D] text-[#331A00]'
+                    }`}
+                  >
+                    {offer.discount}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </section>
 
@@ -220,7 +297,7 @@ export function FullMenuPage({
               data-testid="full-menu-search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search for risotto, paneer, tiramisu, cold brew..."
+              placeholder="Search paneer tikka, biryani, dosa, cold coffee, pasta, naan..."
               className="w-full rounded-2xl border border-[#4B2800]/18 bg-[#FFFDF9] pl-10 pr-10 py-2.5 text-sm text-[#4B2800] placeholder:text-[#4B2800]/45 focus:outline-none focus:border-[#4B2800]"
             />
             {searchQuery && (
@@ -316,8 +393,8 @@ export function FullMenuPage({
                 No matching dishes found
               </p>
               <p className="mt-1 text-sm text-[#4B2800]/65">
-                Try clearing your search or dietary filter to explore all 18
-                Oasis plates and brews.
+                Try clearing your search or dietary filter to explore all{' '}
+                {FULL_MENU_ITEMS.length} Oasis dishes and drinks.
               </p>
               <button
                 type="button"
@@ -365,6 +442,78 @@ export function FullMenuPage({
                     <div className="divide-y divide-[#4B2800]/10">
                       {group.items.map((item) => {
                         const qty = quantities[item.id] ?? 0;
+                        const hasPhoto = Boolean(item.image);
+
+                        if (!hasPhoto) {
+                          return (
+                            <article
+                              key={item.id}
+                              data-testid={`menu-row-${item.id}`}
+                              className="px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3.5 hover:bg-[#F3E6D3]/25 transition-colors"
+                            >
+                              <div
+                                onClick={() => openProductSheet(item)}
+                                className="flex-1 min-w-0 cursor-pointer"
+                              >
+                                <div className="flex items-center gap-2">
+                                  <DietaryMark isVeg={item.isVeg} />
+                                  <h3 className="font-display font-bold text-sm sm:text-base text-[#4B2800] leading-snug truncate">
+                                    {item.name}
+                                  </h3>
+                                  {item.isBestseller && (
+                                    <span className="hidden sm:inline-flex items-center gap-0.5 rounded-full bg-[#F2A55D]/25 text-[#9A4B12] px-2 py-0.5 text-[10px] font-bold shrink-0">
+                                      <Star className="w-2.5 h-2.5 fill-current" />
+                                      Bestseller
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="mt-1 flex items-center gap-2 text-xs text-[#4B2800]/65">
+                                  <span className="font-bold text-sm text-[#4B2800]">
+                                    ₹{item.price}
+                                  </span>
+                                  <span className="truncate">
+                                    · {item.description}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="shrink-0">
+                                {qty === 0 ? (
+                                  <button
+                                    type="button"
+                                    data-testid={`full-menu-add-${item.id}`}
+                                    onClick={() => onAddDish(item)}
+                                    className="oasis-pressable min-w-[78px] rounded-xl bg-[#FFFDF9] hover:bg-[#4B2800] text-[#4B2800] hover:text-[#F2A55D] border border-[#4B2800]/25 px-3.5 py-1.5 text-xs font-extrabold tracking-wide uppercase"
+                                  >
+                                    ADD
+                                  </button>
+                                ) : (
+                                  <div className="min-w-[84px] inline-flex items-center justify-between gap-1 rounded-xl bg-[#4B2800] text-[#F2A55D] px-2 py-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => onDecrementDish(item.id)}
+                                      aria-label={`Remove one ${item.name}`}
+                                      className="oasis-pressable w-6 h-6 rounded-lg hover:bg-[#F2A55D]/20 flex items-center justify-center"
+                                    >
+                                      <Minus className="w-3.5 h-3.5" />
+                                    </button>
+                                    <span className="text-xs font-extrabold text-[#FBF5EC] min-w-[16px] text-center">
+                                      {qty}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => onAddDish(item)}
+                                      aria-label={`Add one more ${item.name}`}
+                                      className="oasis-pressable w-6 h-6 rounded-lg hover:bg-[#F2A55D]/20 flex items-center justify-center"
+                                    >
+                                      <Plus className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </article>
+                          );
+                        }
 
                         return (
                           <article
@@ -547,8 +696,14 @@ export function FullMenuPage({
               className="relative z-10 w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] bg-[#FBF5EC] text-[#4B2800] shadow-2xl overflow-hidden border border-[#4B2800]/15"
             >
               <div
-                style={{ backgroundColor: selectedProduct.cardBgHex }}
-                className="relative h-52 flex items-center justify-center p-5"
+                style={{
+                  backgroundColor: selectedProduct.image
+                    ? selectedProduct.cardBgHex
+                    : '#331A00',
+                }}
+                className={`relative flex items-center justify-center p-5 ${
+                  selectedProduct.image ? 'h-52' : 'h-32'
+                }`}
               >
                 <button
                   type="button"
@@ -558,11 +713,29 @@ export function FullMenuPage({
                 >
                   <X className="w-4 h-4" />
                 </button>
-                <img
-                  src={selectedProduct.image}
-                  alt={selectedProduct.name}
-                  className="w-40 h-40 object-contain plate-shadow"
-                />
+                {selectedProduct.image ? (
+                  <img
+                    src={selectedProduct.image}
+                    alt={selectedProduct.name}
+                    className="w-40 h-40 object-contain plate-shadow"
+                  />
+                ) : (
+                  <div className="flex items-center gap-3 text-[#F2A55D]">
+                    <img
+                      src="images/brand/chef-mark-gold.png"
+                      alt=""
+                      className="w-11 h-14 object-contain"
+                    />
+                    <div className="text-left">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#F2A55D]/85">
+                        {selectedProduct.menuSection}
+                      </div>
+                      <div className="font-display font-bold text-lg text-[#FBF5EC]">
+                        Freshly Prepared
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="p-5 sm:p-6">

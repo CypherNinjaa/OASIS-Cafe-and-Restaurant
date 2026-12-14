@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { MapPin, Clock, Navigation, ArrowUpRight } from 'lucide-react';
+import { MapPin, Clock, Navigation, ArrowUpRight, Phone } from 'lucide-react';
 import { OASIS_LOCATION } from '../data/oasisData';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -110,25 +110,25 @@ export function FooterCta({ onOpenBooking, onOpenFullMenu }: FooterCtaProps) {
           />
         </svg>
         <img
-          src="images/dishes/plate-chicken-bowl.png"
+          src="images/dishes/plate-paneer-tikka.png"
           alt=""
           aria-hidden="true"
           className="cta-plate-tl pointer-events-none absolute -top-12 -left-12 sm:-top-12 sm:-left-14 w-24 h-24 sm:w-56 md:w-72 sm:h-56 md:h-72 object-contain plate-shadow -rotate-12 will-change-transform"
         />
         <img
-          src="images/dishes/plate-rigatoni.png"
+          src="images/dishes/plate-hyderabadi-biryani.png"
           alt=""
           aria-hidden="true"
           className="cta-plate-tr pointer-events-none hidden sm:block absolute -top-16 right-8 md:right-24 w-48 md:w-60 h-48 md:h-60 object-contain plate-shadow rotate-12 will-change-transform"
         />
         <img
-          src="images/dishes/plate-tikka-flatbread.png"
+          src="images/dishes/plate-butter-chicken.png"
           alt=""
           aria-hidden="true"
           className="cta-plate-bl pointer-events-none hidden sm:block absolute -bottom-16 left-10 md:left-32 w-52 md:w-64 h-52 md:h-64 object-contain plate-shadow rotate-6 will-change-transform"
         />
         <img
-          src="images/dishes/plate-avocado-brioche.png"
+          src="images/dishes/plate-loaded-fries.png"
           alt=""
           aria-hidden="true"
           className="cta-plate-br pointer-events-none absolute -bottom-14 -right-14 sm:-bottom-12 sm:-right-10 w-24 h-24 sm:w-56 md:w-72 sm:h-56 md:h-72 object-contain plate-shadow -rotate-12 will-change-transform"
@@ -137,7 +137,7 @@ export function FooterCta({ onOpenBooking, onOpenFullMenu }: FooterCtaProps) {
         {/* Center CTA Stack */}
         <div className="relative z-10 max-w-xl mx-auto text-center">
           <p className="text-xs sm:text-base font-bold text-[#331A00]/80 mb-2.5">
-            Open daily · Boring Road, Patna
+            Open daily · Boring Road Chauraha, Patna
           </p>
           <h2 className="font-display font-bold text-5xl sm:text-7xl tracking-[-0.035em] leading-[0.98] text-[#FBF5EC]">
             Hungry{' '}
@@ -180,16 +180,17 @@ export function FooterCta({ onOpenBooking, onOpenFullMenu }: FooterCtaProps) {
             <img
               src="images/brand/logo-horizontal-gold.png"
               alt="Oasis Cafe & Restro"
-              className="h-11 sm:h-12 w-auto object-contain"
+              data-testid="footer-brand-logo"
+              className="h-16 sm:h-20 md:h-24 w-auto object-contain"
             />
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs sm:text-sm text-[#FBF5EC]/82">
-              <span className="inline-flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-[#FBF5EC]/82">
+              <span className="inline-flex items-start gap-1.5">
                 <MapPin
-                  className="w-3.5 h-3.5 text-[#F2A55D] shrink-0"
+                  className="w-3.5 h-3.5 text-[#F2A55D] shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
-                {OASIS_LOCATION.fullAddress}
+                <span>{OASIS_LOCATION.fullAddress}</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Clock
@@ -197,6 +198,21 @@ export function FooterCta({ onOpenBooking, onOpenFullMenu }: FooterCtaProps) {
                   aria-hidden="true"
                 />
                 11:00 AM – 11:00 PM Daily
+              </span>
+              <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+                {OASIS_LOCATION.phones.map((num) => (
+                  <a
+                    key={num}
+                    href={`tel:+91${num}`}
+                    className="inline-flex items-center gap-1.5 text-[#F2A55D] font-semibold hover:text-[#FBF5EC] transition-colors"
+                  >
+                    <Phone
+                      className="w-3.5 h-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{num}</span>
+                  </a>
+                ))}
               </span>
             </div>
 

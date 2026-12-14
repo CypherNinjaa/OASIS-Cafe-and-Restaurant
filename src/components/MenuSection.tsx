@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -10,8 +10,14 @@ import {
   Flame,
   MoveHorizontal,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
-import type { DishCategory, OasisDish } from '../data/oasisData';
+import {
+  FULL_MENU_ITEMS,
+  type DishCategory,
+  type OasisDish,
+} from '../data/oasisData';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -30,6 +36,119 @@ const CATEGORIES: Array<'All' | DishCategory> = [
   'Cafe & Sweets',
 ];
 
+function DishCardBody({
+  dish,
+  qty,
+  onAddDish,
+  onDecrementDish,
+}: {
+  dish: OasisDish;
+  qty: number;
+  onAddDish: (dish: OasisDish) => void;
+  onDecrementDish: (dishId: string) => void;
+}) {
+  return (
+    <>
+      <div
+        style={{ backgroundColor: dish.cardBgHex }}
+        className="relative h-44 md:h-72 flex items-center justify-center p-3.5 md:p-6 overflow-hidden"
+      >
+        <span className="absolute top-3 left-3 md:top-4 md:left-4 rounded-full bg-[#FBF5EC]/90 text-[#4B2800] px-2.5 md:px-3 py-0.5 md:py-1 text-[11px] md:text-xs font-semibold">
+          {dish.badge}
+        </span>
+        <div className="menu-plate-hover-wrap">
+          <img
+            src={dish.image}
+            alt={dish.name}
+            className="menu-plate-scroll w-36 h-36 md:w-56 md:h-56 object-contain plate-shadow will-change-transform"
+            draggable={false}
+          />
+        </div>
+      </div>
+
+      <div className="p-4 md:p-6 flex-1 flex flex-col justify-between gap-4 md:gap-5">
+        <div>
+          <div className="flex items-center gap-2 text-[11px] md:text-xs font-semibold text-[#4B2800]/70 mb-1.5 md:mb-2">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                dish.category === 'Non-Veg'
+                  ? 'bg-[#9C3B1E]'
+                  : dish.category === 'Veg'
+                    ? 'bg-[#567428]'
+                    : 'bg-[#D9822B]'
+              }`}
+            />
+            <span>{dish.category}</span>
+          </div>
+
+          <div className="flex items-start justify-between gap-2.5">
+            <h3 className="font-display font-bold text-lg md:text-xl leading-snug text-[#4B2800]">
+              {dish.name}
+            </h3>
+            <span className="font-display font-bold text-lg md:text-xl text-[#4B2800] shrink-0">
+              ₹{dish.price}
+            </span>
+          </div>
+
+          <p className="mt-1.5 md:mt-2 text-xs md:text-sm text-[#4B2800]/75 leading-relaxed line-clamp-2 md:line-clamp-none">
+            {dish.description}
+          </p>
+        </div>
+
+        {/* Interactive Add Button with warm caramel accent hover (Video 0:14.0) */}
+        <div className="pt-3 border-t border-[#4B2800]/10 flex items-center justify-between gap-2">
+          {qty === 0 ? (
+            <button
+              type="button"
+              onClick={() => onAddDish(dish)}
+              className="oasis-pressable inline-flex items-center gap-1.5 rounded-full bg-[#4B2800] text-[#F2A55D] hover:bg-[#F2A55D] hover:text-[#4B2800] px-3.5 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-semibold"
+            >
+              <Plus
+                className="w-3.5 h-3.5 md:w-4 md:h-4"
+                aria-hidden="true"
+              />
+              <span>Add to tray</span>
+            </button>
+          ) : (
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#4B2800] text-[#F2A55D] px-2 py-1">
+              <button
+                type="button"
+                onClick={() => onDecrementDish(dish.id)}
+                aria-label={`Remove one ${dish.name}`}
+                className="oasis-pressable w-7 h-7 rounded-full hover:bg-[#F2A55D]/20 flex items-center justify-center"
+              >
+                <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <span className="min-w-[20px] text-center text-sm font-bold text-[#FBF5EC]">
+                {qty}
+              </span>
+              <button
+                type="button"
+                onClick={() => onAddDish(dish)}
+                aria-label={`Add one more ${dish.name}`}
+                className="oasis-pressable w-7 h-7 rounded-full hover:bg-[#F2A55D]/20 flex items-center justify-center"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 md:gap-3 text-[11px] md:text-xs font-medium text-[#4B2800]/70">
+            <span className="inline-flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+              {dish.prepTime}
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1">
+              <Flame className="w-3.5 h-3.5" aria-hidden="true" />
+              {dish.difficulty}
+            </span>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function MenuSection({
   dishes,
   quantities,
@@ -38,14 +157,221 @@ export function MenuSection({
   onOpenFullMenu,
 }: MenuSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
+  const mobileRailRef = useRef<HTMLDivElement>(null);
+  const isTeleportingRef = useRef(false);
+  const settleTimerRef = useRef<number | undefined>(undefined);
+
   const [selectedCategory, setSelectedCategory] = useState<'All' | DishCategory>(
     'All',
   );
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
 
   const visibleDishes =
     selectedCategory === 'All'
       ? dishes
       : dishes.filter((d) => d.category === selectedCategory);
+
+  const count = visibleDishes.length;
+  const shouldLoop = count > 1;
+  const loopedSlides = shouldLoop
+    ? [
+        ...visibleDishes.map((dish, idx) => ({ dish, copy: 0, logicalIdx: idx })),
+        ...visibleDishes.map((dish, idx) => ({ dish, copy: 1, logicalIdx: idx })),
+        ...visibleDishes.map((dish, idx) => ({ dish, copy: 2, logicalIdx: idx })),
+      ]
+    : visibleDishes.map((dish, idx) => ({ dish, copy: 1, logicalIdx: idx }));
+
+  const getCenteredLeft = (el: HTMLElement, rail: HTMLElement) =>
+    el.offsetLeft - (rail.clientWidth - el.offsetWidth) / 2;
+
+  const findClosestCardIndex = useCallback((rail: HTMLElement) => {
+    const cards = Array.from(rail.children) as HTMLElement[];
+    if (!cards.length) return 0;
+    const center = rail.scrollLeft + rail.clientWidth / 2;
+    let closestIdx = 0;
+    let minDist = Infinity;
+    for (let i = 0; i < cards.length; i++) {
+      const cardCenter = cards[i].offsetLeft + cards[i].offsetWidth / 2;
+      const dist = Math.abs(cardCenter - center);
+      if (dist < minDist) {
+        minDist = dist;
+        closestIdx = i;
+      }
+    }
+    return closestIdx;
+  }, []);
+
+  const teleportScrollBy = useCallback((rail: HTMLElement, deltaPx: number) => {
+    isTeleportingRef.current = true;
+    const prevSnap = rail.style.scrollSnapType;
+    rail.style.scrollSnapType = 'none';
+    rail.scrollLeft += deltaPx;
+    requestAnimationFrame(() => {
+      rail.style.scrollSnapType = prevSnap;
+      isTeleportingRef.current = false;
+    });
+  }, []);
+
+  const recenterLoopIfNeeded = useCallback(() => {
+    if (!shouldLoop) return;
+    const rail = mobileRailRef.current;
+    if (!rail || isTeleportingRef.current) return;
+    const cards = Array.from(rail.children) as HTMLElement[];
+    if (cards.length < count * 3) return;
+
+    const copyWidth = cards[count].offsetLeft - cards[0].offsetLeft;
+    if (copyWidth <= 0) return;
+
+    const rawIdx = findClosestCardIndex(rail);
+    if (rawIdx < count) {
+      teleportScrollBy(rail, copyWidth);
+    } else if (rawIdx >= count * 2) {
+      teleportScrollBy(rail, -copyWidth);
+    }
+  }, [count, findClosestCardIndex, shouldLoop, teleportScrollBy]);
+
+  const initializedRailRef = useRef(false);
+
+  const centerOnCopyOneSlide = useCallback(
+    (logicalIdx: number) => {
+      const rail = mobileRailRef.current;
+      if (!rail || rail.clientWidth === 0) return false;
+      const cards = Array.from(rail.children) as HTMLElement[];
+      if (!cards.length) return false;
+      const targetIdx = shouldLoop ? count + logicalIdx : logicalIdx;
+      const targetEl = cards[targetIdx];
+      if (!targetEl) return false;
+
+      isTeleportingRef.current = true;
+      const prevSnap = rail.style.scrollSnapType;
+      rail.style.scrollSnapType = 'none';
+      rail.scrollLeft = getCenteredLeft(targetEl, rail);
+      void rail.offsetWidth;
+      requestAnimationFrame(() => {
+        rail.style.scrollSnapType = prevSnap;
+        isTeleportingRef.current = false;
+      });
+      return true;
+    },
+    [count, shouldLoop],
+  );
+
+  // Position mobile looping rail on the middle copy (slide 1) whenever category/count changes or viewport becomes mobile
+  useEffect(() => {
+    setActiveSlideIndex(0);
+    initializedRailRef.current = false;
+    const rail = mobileRailRef.current;
+    if (!rail) return;
+
+    const raf = requestAnimationFrame(() => {
+      if (centerOnCopyOneSlide(0)) {
+        initializedRailRef.current = true;
+      }
+    });
+
+    const ro = new ResizeObserver(() => {
+      if (!initializedRailRef.current && rail.clientWidth > 0) {
+        if (centerOnCopyOneSlide(0)) {
+          initializedRailRef.current = true;
+        }
+      }
+    });
+    ro.observe(rail);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.clearTimeout(settleTimerRef.current);
+    };
+  }, [selectedCategory, count, shouldLoop, centerOnCopyOneSlide]);
+
+  const handleMobileRailScroll = () => {
+    const rail = mobileRailRef.current;
+    if (!rail || isTeleportingRef.current || count === 0) return;
+
+    const cards = Array.from(rail.children) as HTMLElement[];
+    if (!cards.length) return;
+
+    const rawIdx = findClosestCardIndex(rail);
+    const logicalIdx = ((rawIdx % count) + count) % count;
+    setActiveSlideIndex((prev) => (prev === logicalIdx ? prev : logicalIdx));
+
+    if (!shouldLoop || cards.length < count * 3) return;
+
+    const copyWidth = cards[count].offsetLeft - cards[0].offsetLeft;
+    if (copyWidth <= 0) return;
+
+    // Hard-edge safety wrap during rapid continuous swipes
+    if (rawIdx <= 0) {
+      teleportScrollBy(rail, copyWidth);
+      return;
+    }
+    if (rawIdx >= count * 3 - 1) {
+      teleportScrollBy(rail, -copyWidth);
+      return;
+    }
+
+    // Seamless recenter back into middle copy once scroll settles
+    window.clearTimeout(settleTimerRef.current);
+    settleTimerRef.current = window.setTimeout(() => {
+      recenterLoopIfNeeded();
+    }, 140);
+  };
+
+  const stepMobileSlide = (delta: -1 | 1) => {
+    const rail = mobileRailRef.current;
+    if (!rail || !shouldLoop) return;
+    const cards = Array.from(rail.children) as HTMLElement[];
+    if (cards.length < count * 3) return;
+
+    const copyWidth = cards[count].offsetLeft - cards[0].offsetLeft;
+    let rawIdx = findClosestCardIndex(rail);
+
+    // If near outer copies, silently recenter first so smooth scroll never hits track boundary
+    if (rawIdx < count && delta < 0) {
+      isTeleportingRef.current = true;
+      rail.style.scrollSnapType = 'none';
+      rail.scrollLeft += copyWidth;
+      void rail.offsetWidth;
+      rail.style.scrollSnapType = '';
+      isTeleportingRef.current = false;
+      rawIdx += count;
+    } else if (rawIdx >= count * 2 && delta > 0) {
+      isTeleportingRef.current = true;
+      rail.style.scrollSnapType = 'none';
+      rail.scrollLeft -= copyWidth;
+      void rail.offsetWidth;
+      rail.style.scrollSnapType = '';
+      isTeleportingRef.current = false;
+      rawIdx -= count;
+    }
+
+    const nextIdx = rawIdx + delta;
+    const targetCard = cards[nextIdx];
+    if (!targetCard) return;
+
+    const nextLogical = ((nextIdx % count) + count) % count;
+    setActiveSlideIndex(nextLogical);
+    rail.scrollTo({
+      left: getCenteredLeft(targetCard, rail),
+      behavior: 'smooth',
+    });
+  };
+
+  const jumpToMobileSlide = (logicalIdx: number) => {
+    const rail = mobileRailRef.current;
+    if (!rail) return;
+    const cards = Array.from(rail.children) as HTMLElement[];
+    const targetIdx = shouldLoop ? count + logicalIdx : logicalIdx;
+    const targetCard = cards[targetIdx];
+    if (!targetCard) return;
+
+    setActiveSlideIndex(logicalIdx);
+    rail.scrollTo({
+      left: getCenteredLeft(targetCard, rail),
+      behavior: 'smooth',
+    });
+  };
 
   // Row-by-row staggered scroll reveal + smooth scroll-linked rotation on every menu plate
   useGSAP(
@@ -54,7 +380,7 @@ export function MenuSection({
 
       const mm = gsap.matchMedia();
       mm.add('(min-width: 768px)', () => {
-        gsap.from('.menu-card', {
+        gsap.from('.menu-card-desktop', {
           y: 34,
           opacity: 0,
           scale: 0.96,
@@ -142,8 +468,8 @@ export function MenuSection({
           </div>
         </div>
 
-        {/* Mobile Swipe Cue */}
-        <div className="md:hidden flex items-center justify-between text-xs font-semibold text-[#4B2800]/65 mb-3 px-0.5">
+        {/* Mobile Swipe Cue + Loop Controls */}
+        <div className="md:hidden flex items-center justify-between text-xs font-semibold text-[#4B2800]/70 mb-3 px-0.5">
           <span className="inline-flex items-center gap-1.5">
             <MoveHorizontal
               className="w-3.5 h-3.5 text-[#D9822B]"
@@ -151,17 +477,92 @@ export function MenuSection({
             />
             <span>Swipe plates</span>
           </span>
-          <span>
-            {visibleDishes.length}{' '}
-            {visibleDishes.length === 1 ? 'dish' : 'dishes'}
-          </span>
+          <div className="flex items-center gap-2">
+            {shouldLoop && (
+              <button
+                type="button"
+                onClick={() => stepMobileSlide(-1)}
+                data-testid="mobile-plates-prev"
+                aria-label="Previous plate"
+                className="oasis-pressable w-7 h-7 rounded-full border border-[#4B2800]/20 bg-[#FFFDF9] text-[#4B2800] flex items-center justify-center"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+            <span
+              data-testid="mobile-plates-counter"
+              className="font-mono-ticket text-[11px] font-bold text-[#4B2800] min-w-[38px] text-center"
+            >
+              {count > 0 ? `${activeSlideIndex + 1} / ${count}` : '0 / 0'}
+            </span>
+            {shouldLoop && (
+              <button
+                type="button"
+                onClick={() => stepMobileSlide(1)}
+                data-testid="mobile-plates-next"
+                aria-label="Next plate"
+                className="oasis-pressable w-7 h-7 rounded-full border border-[#4B2800]/20 bg-[#FFFDF9] text-[#4B2800] flex items-center justify-center"
+              >
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Mobile Horizontal Snap-Scroll Rail / Desktop 3-Column Staggered Grid */}
+        {/* MOBILE: Seamless Infinite-Loop Horizontal Snap-Scroll Rail (after slide 6 loops smoothly to slide 1) */}
+        <div
+          ref={mobileRailRef}
+          onScroll={handleMobileRailScroll}
+          data-testid="mobile-menu-loop-rail"
+          className={`md:hidden flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 -mx-4 px-4 no-scrollbar ${
+            !shouldLoop ? 'justify-center' : ''
+          }`}
+        >
+          {loopedSlides.map(({ dish, copy, logicalIdx }) => {
+            const qty = quantities[dish.id] ?? 0;
+
+            return (
+              <article
+                key={`${dish.id}-copy-${copy}`}
+                data-dish-id={dish.id}
+                data-logical-index={logicalIdx}
+                className="menu-card shrink-0 snap-center w-[78vw] max-w-[300px] flex flex-col rounded-[24px] bg-[#F3E6D3]/65 border border-[#4B2800]/12 overflow-hidden"
+              >
+                <DishCardBody
+                  dish={dish}
+                  qty={qty}
+                  onAddDish={onAddDish}
+                  onDecrementDish={onDecrementDish}
+                />
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Mobile Loop Dot Indicators */}
+        {shouldLoop && (
+          <div className="md:hidden flex items-center justify-center gap-1.5 mt-3">
+            {visibleDishes.map((dish, idx) => (
+              <button
+                key={dish.id}
+                type="button"
+                onClick={() => jumpToMobileSlide(idx)}
+                aria-label={`View slide ${idx + 1}: ${dish.name}`}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  idx === activeSlideIndex
+                    ? 'w-5 bg-[#4B2800]'
+                    : 'w-1.5 bg-[#4B2800]/25'
+                }`}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* DESKTOP: 3-Column Staggered Grid */}
         <motion.div
           layout
           data-testid="menu-cards-container"
-          className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 -mx-4 px-4 no-scrollbar md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-7 md:overflow-visible md:mx-0 md:px-0 md:pb-0"
+          className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-7"
         >
           {visibleDishes.map((dish) => {
             const qty = quantities[dish.id] ?? 0;
@@ -170,103 +571,14 @@ export function MenuSection({
               <motion.article
                 layout
                 key={dish.id}
-                className="menu-card shrink-0 snap-center w-[78vw] max-w-[300px] md:w-auto md:max-w-none flex flex-col rounded-[24px] md:rounded-[26px] bg-[#F3E6D3]/65 border border-[#4B2800]/12 overflow-hidden"
+                className="menu-card menu-card-desktop flex flex-col rounded-[26px] bg-[#F3E6D3]/65 border border-[#4B2800]/12 overflow-hidden"
               >
-                <div
-                  style={{ backgroundColor: dish.cardBgHex }}
-                  className="relative h-44 md:h-72 flex items-center justify-center p-3.5 md:p-6 overflow-hidden"
-                >
-                  <span className="absolute top-3 left-3 md:top-4 md:left-4 rounded-full bg-[#FBF5EC]/90 text-[#4B2800] px-2.5 md:px-3 py-0.5 md:py-1 text-[11px] md:text-xs font-semibold">
-                    {dish.badge}
-                  </span>
-                  <div className="menu-plate-hover-wrap">
-                    <img
-                      src={dish.image}
-                      alt={dish.name}
-                      className="menu-plate-scroll w-36 h-36 md:w-56 md:h-56 object-contain plate-shadow will-change-transform"
-                    />
-                  </div>
-                </div>
-
-                <div className="p-4 md:p-6 flex-1 flex flex-col justify-between gap-4 md:gap-5">
-                  <div>
-                    <div className="flex items-center gap-2 text-[11px] md:text-xs font-semibold text-[#4B2800]/70 mb-1.5 md:mb-2">
-                      <span
-                        className={`w-2 h-2 rounded-full ${
-                          dish.category === 'Non-Veg'
-                            ? 'bg-[#9C3B1E]'
-                            : dish.category === 'Veg'
-                              ? 'bg-[#567428]'
-                              : 'bg-[#D9822B]'
-                        }`}
-                      />
-                      <span>{dish.category}</span>
-                    </div>
-
-                    <div className="flex items-start justify-between gap-2.5">
-                      <h3 className="font-display font-bold text-lg md:text-xl leading-snug text-[#4B2800]">
-                        {dish.name}
-                      </h3>
-                      <span className="font-display font-bold text-lg md:text-xl text-[#4B2800] shrink-0">
-                        ₹{dish.price}
-                      </span>
-                    </div>
-
-                    <p className="mt-1.5 md:mt-2 text-xs md:text-sm text-[#4B2800]/75 leading-relaxed line-clamp-2 md:line-clamp-none">
-                      {dish.description}
-                    </p>
-                  </div>
-
-                  {/* Interactive Add Button with warm caramel accent hover (Video 0:14.0) */}
-                  <div className="pt-3 border-t border-[#4B2800]/10 flex items-center justify-between gap-2">
-                    {qty === 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => onAddDish(dish)}
-                        className="oasis-pressable inline-flex items-center gap-1.5 rounded-full bg-[#4B2800] text-[#F2A55D] hover:bg-[#F2A55D] hover:text-[#4B2800] px-3.5 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-semibold"
-                      >
-                        <Plus
-                          className="w-3.5 h-3.5 md:w-4 md:h-4"
-                          aria-hidden="true"
-                        />
-                        <span>Add to tray</span>
-                      </button>
-                    ) : (
-                      <div className="inline-flex items-center gap-2 rounded-full bg-[#4B2800] text-[#F2A55D] px-2 py-1">
-                        <button
-                          type="button"
-                          onClick={() => onDecrementDish(dish.id)}
-                          aria-label={`Remove one ${dish.name}`}
-                          className="oasis-pressable w-7 h-7 rounded-full hover:bg-[#F2A55D]/20 flex items-center justify-center"
-                        >
-                          <Minus className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                        <span className="min-w-[20px] text-center text-sm font-bold text-[#FBF5EC]">
-                          {qty}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onAddDish(dish)}
-                          aria-label={`Add one more ${dish.name}`}
-                          className="oasis-pressable w-7 h-7 rounded-full hover:bg-[#F2A55D]/20 flex items-center justify-center"
-                        >
-                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-2 md:gap-3 text-[11px] md:text-xs font-medium text-[#4B2800]/70">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                        {dish.prepTime}
-                      </span>
-                      <span className="hidden sm:inline-flex items-center gap-1">
-                        <Flame className="w-3.5 h-3.5" aria-hidden="true" />
-                        {dish.difficulty}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                <DishCardBody
+                  dish={dish}
+                  qty={qty}
+                  onAddDish={onAddDish}
+                  onDecrementDish={onDecrementDish}
+                />
               </motion.article>
             );
           })}
@@ -280,7 +592,7 @@ export function MenuSection({
             onClick={onOpenFullMenu}
             className="oasis-pressable inline-flex items-center gap-2 rounded-full bg-[#4B2800] hover:bg-[#331A00] text-[#F2A55D] px-6 py-3 text-sm font-bold shadow-[0_10px_24px_rgba(75,40,0,0.16)]"
           >
-            <span>Explore full menu (18 dishes)</span>
+            <span>Explore full menu ({FULL_MENU_ITEMS.length} dishes)</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>

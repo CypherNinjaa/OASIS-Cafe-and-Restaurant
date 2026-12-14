@@ -10,6 +10,7 @@ import {
   Coffee,
   Flame,
   Sparkles,
+  Phone,
 } from 'lucide-react';
 import { OASIS_LOCATION } from '../data/oasisData';
 
@@ -109,7 +110,7 @@ export function BentoCollage({ onOpenFullMenu }: BentoCollageProps) {
               dig in.
             </p>
             <p className="text-right text-[11px] sm:text-xs font-semibold text-[#331A00]/80 max-w-[16ch] leading-snug">
-              40+ artisan plates &amp; specialty pours daily
+              240+ tandoor, Indian, Chinese &amp; cafe picks
             </p>
           </div>
         </div>
@@ -122,21 +123,21 @@ export function BentoCollage({ onOpenFullMenu }: BentoCollageProps) {
               4.9
             </span>
             <span className="rounded-full bg-[#4B2800] text-[#F2A55D] px-2 py-0.5">
-              ₹490
+              ₹329
             </span>
           </div>
 
           <div className="bento-card-zoom my-1">
             <img
-              src="images/dishes/plate-chicken-bowl.png"
-              alt="Herb-grilled chicken & saffron couscous"
+              src="images/dishes/plate-hyderabadi-biryani.png"
+              alt="Chicken Hyderabadi Biryani"
               data-testid="bento-scroll-plate"
               className="bento-scroll-plate-cw w-28 h-28 sm:w-40 sm:h-40 md:w-44 md:h-44 object-contain plate-shadow will-change-transform"
             />
           </div>
 
           <p className="text-[11px] md:text-xs font-bold text-[#4B2800] text-center truncate w-full">
-            Saffron Chicken Bowl
+            Hyderabadi Biryani
           </p>
         </div>
 
@@ -164,7 +165,7 @@ export function BentoCollage({ onOpenFullMenu }: BentoCollageProps) {
           </p>
 
           <div className="relative z-10 flex flex-wrap gap-1.5 mt-3">
-            {['100% Arabica', 'Brick Oven', 'Fresh Daily'].map((tag) => (
+            {['Clay Tandoor', 'Cafe & Shakes', 'Fresh Daily'].map((tag) => (
               <span
                 key={tag}
                 className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FBF5EC]/10 text-[#FBF5EC]/85 border border-[#F2A55D]/20"
@@ -221,8 +222,8 @@ export function BentoCollage({ onOpenFullMenu }: BentoCollageProps) {
           <div className="bento-card rounded-[22px] md:rounded-[26px] bg-[#DFC39B] px-3 pt-3 pb-0 overflow-hidden flex items-end justify-center h-24 md:h-36">
             <div className="bento-card-zoom -mb-6 md:-mb-12">
               <img
-                src="images/dishes/plate-rigatoni.png"
-                alt="Kashmiri chilli burrata rigatoni"
+                src="images/dishes/plate-mix-sauce-pasta.png"
+                alt="Veg Mix Sauce Pasta"
                 className="bento-scroll-plate-ccw w-24 h-24 md:w-40 md:h-40 object-contain plate-shadow will-change-transform"
               />
             </div>
@@ -245,11 +246,23 @@ export function BentoCollage({ onOpenFullMenu }: BentoCollageProps) {
 
           <div className="my-2">
             <h3 className="font-display font-bold text-base sm:text-lg md:text-2xl leading-tight text-[#4B2800]">
-              Boring Road, Patna
+              Boring Road Chauraha
             </h3>
-            <p className="mt-1 text-[11px] md:text-xs text-[#4B2800]/70 leading-snug">
-              Bihar 800023 · Dine-in lounge, sunlit patio &amp; walk-ins
+            <p className="mt-1 text-[11px] md:text-xs text-[#4B2800]/75 leading-snug">
+              Jagdish Complex, Above Fashion Camp, Patna 800023
             </p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-bold text-[#8C4D0F]">
+              {OASIS_LOCATION.phones.map((num) => (
+                <a
+                  key={num}
+                  href={`tel:+91${num}`}
+                  className="inline-flex items-center gap-1 hover:text-[#4B2800] underline-offset-2 hover:underline"
+                >
+                  <Phone className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>{num}</span>
+                </a>
+              ))}
+            </div>
           </div>
 
           <a

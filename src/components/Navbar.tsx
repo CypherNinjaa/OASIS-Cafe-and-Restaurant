@@ -38,7 +38,7 @@ export function Navbar({
                 : 'images/brand/logo-horizontal-espresso.png'
             }
             alt="Oasis Cafe & Restro"
-            className="h-11 sm:h-12 md:h-14 w-auto object-contain select-none transition-opacity duration-500"
+            className="h-14 sm:h-16 md:h-20 lg:h-[84px] w-auto object-contain select-none transition-opacity duration-500"
           />
         </a>
 

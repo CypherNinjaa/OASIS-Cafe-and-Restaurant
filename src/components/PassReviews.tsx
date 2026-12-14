@@ -1,12 +1,54 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Draggable } from 'gsap/Draggable';
 import { useGSAP } from '@gsap/react';
-import { Star, ChevronLeft, ChevronRight } from 'lucide-react';
-import { PASS_REVIEWS, type PassReview } from '../data/oasisData';
+import {
+  Star,
+  ChevronLeft,
+  ChevronRight,
+  PenLine,
+  X,
+  CheckCircle2,
+  ArrowUpRight,
+  Send,
+} from 'lucide-react';
+import { OASIS_LOCATION, type PassReview } from '../data/oasisData';
+import {
+  fetchSharedReviews,
+  isRemoteReviewsEnabled,
+  loadLocalGuestReviews,
+  mergeReviews,
+  submitGuestReview,
+} from '../services/reviewsApi';
 
 gsap.registerPlugin(ScrollTrigger, Draggable, useGSAP);
+
+const QUICK_DISH_SUGGESTIONS = [
+  'Paneer Tikka',
+  'Chicken Hyderabadi Biryani',
+  'Butter Chicken',
+  'Veg Mix Sauce Pasta',
+  'Sizzling Brownie',
+  'KitKat Cold Coffee',
+] as const;
+
+const VISIT_VIBES = [
+  'Dine-in · Lounge',
+  'Student Hangout',
+  'Family Dinner',
+  'Cafe Booth',
+  'Birthday / Kitty Party',
+] as const;
+
+const RATING_LABELS: Record<number, string> = {
+  1: 'Needs work',
+  2: 'Could be better',
+  3: 'Good experience',
+  4: 'Loved it!',
+  5: 'Unforgettable!',
+};
 
 function TicketInner({ review }: { review: PassReview }) {
   return (
@@ -34,10 +76,14 @@ function TicketInner({ review }: { review: PassReview }) {
             className="flex items-center gap-0.5 mt-2 text-[#D9822B]"
             aria-label={`${review.rating} out of 5 stars`}
           >
-            {Array.from({ length: review.rating }).map((_, starIdx) => (
+            {Array.from({ length: 5 }).map((_, starIdx) => (
               <Star
                 key={starIdx}
-                className="w-3.5 h-3.5 fill-current"
+                className={`w-3.5 h-3.5 ${
+                  starIdx < review.rating
+                    ? 'fill-current text-[#D9822B]'
+                    : 'text-[#4B2800]/20'
+                }`}
                 aria-hidden="true"
               />
             ))}
@@ -60,14 +106,58 @@ export function PassReviews() {
   const sectionRef = useRef<HTMLElement>(null);
   const ticketRefs = useRef<Array<HTMLElement | null>>([]);
   const mobileTopCardRef = useRef<HTMLElement>(null);
+  const hasPlayedPrintEntranceRef = useRef(false);
+
+  const [reviews, setReviews] = useState<PassReview[]>(() =>
+    mergeReviews([], loadLocalGuestReviews()),
+  );
+  const [showAllDesktop, setShowAllDesktop] = useState(false);
   const [mobileIndex, setMobileIndex] = useState(0);
 
-  const total = PASS_REVIEWS.length;
+  // Write a Review Modal state
+  const [isWriteOpen, setIsWriteOpen] = useState(false);
+  const [guestName, setGuestName] = useState('');
+  const [dishTried, setDishTried] = useState('');
+  const [visitVibe, setVisitVibe] = useState<string>(VISIT_VIBES[0]);
+  const [rating, setRating] = useState(5);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [quote, setQuote] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submittedInfo, setSubmittedInfo] = useState<{
+    review: PassReview;
+    syncedToSheet: boolean;
+  } | null>(null);
+
+  // Load shared public reviews from Google Sheets Apps Script when configured
+  useEffect(() => {
+    if (!isRemoteReviewsEnabled()) return;
+    let active = true;
+    fetchSharedReviews()
+      .then((remote) => {
+        if (!active || !remote.length) return;
+        setReviews(mergeReviews(remote, loadLocalGuestReviews()));
+      })
+      .catch(() => {
+        // Silently keep local + curated reviews if network fails
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const total = reviews.length;
+  const safeMobileIndex = total > 0 ? mobileIndex % total : 0;
+  const visibleDesktopReviews = showAllDesktop ? reviews : reviews.slice(0, 4);
+  const desktopTicketsKey = visibleDesktopReviews
+    .map((r) => `${r.ticketId}-${r.guestName}`)
+    .join('|');
+
   const goNextMobile = () => setMobileIndex((prev) => (prev + 1) % total);
   const goPrevMobile = () =>
     setMobileIndex((prev) => (prev - 1 + total) % total);
 
-  // Desktop: Thermal-Printer Feed-Down from Pass Slit (Video 0:20.5 -> 0:21.0) + Interactive GSAP Draggable Pendulum Physics
+  // Desktop: Thermal-Printer Feed-Down + Interactive GSAP Draggable Pendulum Physics
   useGSAP(
     () => {
       const reducedMotion = window.matchMedia(
@@ -77,13 +167,13 @@ export function PassReviews() {
       const mm = gsap.matchMedia();
 
       mm.add('(min-width: 768px)', () => {
-        const cards = ticketRefs.current.filter(
-          (el): el is HTMLElement => el !== null,
-        );
+        const cards = ticketRefs.current
+          .slice(0, visibleDesktopReviews.length)
+          .filter((el): el is HTMLElement => el !== null);
         if (!cards.length) return;
 
         cards.forEach((card, idx) => {
-          const baseTilt = PASS_REVIEWS[idx]?.tiltDeg ?? 0;
+          const baseTilt = visibleDesktopReviews[idx]?.tiltDeg ?? 0;
           gsap.set(card, {
             transformOrigin: '50% 8px',
             rotation: baseTilt,
@@ -92,36 +182,49 @@ export function PassReviews() {
 
         if (reducedMotion) return;
 
-        // Exact thermal receipt print-out feed from behind the top pass hairline (Video 0:20.5 -> 0:21.0)
-        gsap.fromTo(
-          cards,
-          {
-            y: -48,
-            clipPath: 'inset(0% 0% 100% 0%)',
-            rotation: 0,
-          },
-          {
-            y: 0,
-            clipPath: 'inset(0% 0% 0% 0%)',
-            rotation: (i) => PASS_REVIEWS[i]?.tiltDeg ?? 0,
-            duration: 0.9,
-            stagger: 0.14,
-            ease: 'power3.out',
-            clearProps: 'clipPath',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top 76%',
-              once: true,
+        if (!hasPlayedPrintEntranceRef.current) {
+          hasPlayedPrintEntranceRef.current = true;
+          gsap.fromTo(
+            cards,
+            {
+              y: -48,
+              clipPath: 'inset(0% 0% 100% 0%)',
+              rotation: 0,
             },
-          },
-        );
+            {
+              y: 0,
+              clipPath: 'inset(0% 0% 0% 0%)',
+              rotation: (i) => visibleDesktopReviews[i]?.tiltDeg ?? 0,
+              duration: 0.9,
+              stagger: 0.14,
+              ease: 'power3.out',
+              clearProps: 'clipPath',
+              scrollTrigger: {
+                trigger: sectionRef.current,
+                start: 'top 76%',
+                once: true,
+              },
+            },
+          );
+        } else {
+          gsap.fromTo(
+            cards[0],
+            { y: -22, opacity: 0.4 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.48,
+              ease: 'back.out(1.4)',
+              overwrite: 'auto',
+            },
+          );
+        }
 
         const draggables: Draggable[] = [];
         const cleanups: Array<() => void> = [];
         const draggingFlags = cards.map(() => false);
         let shakeResetTimer: number | undefined;
 
-        // Scroll-velocity paper pendulum shake: scrolling past #reviews shakes hanging receipts organically
         const shakeTrigger = ScrollTrigger.create({
           trigger: sectionRef.current,
           start: 'top bottom',
@@ -132,7 +235,7 @@ export function PassReviews() {
 
             cards.forEach((card, idx) => {
               if (draggingFlags[idx]) return;
-              const baseTilt = PASS_REVIEWS[idx]?.tiltDeg ?? 0;
+              const baseTilt = visibleDesktopReviews[idx]?.tiltDeg ?? 0;
               const phase = idx % 2 === 0 ? 1 : -1;
               const sway = gsap.utils.clamp(
                 -11,
@@ -151,7 +254,7 @@ export function PassReviews() {
             shakeResetTimer = window.setTimeout(() => {
               cards.forEach((card, idx) => {
                 if (draggingFlags[idx]) return;
-                const baseTilt = PASS_REVIEWS[idx]?.tiltDeg ?? 0;
+                const baseTilt = visibleDesktopReviews[idx]?.tiltDeg ?? 0;
                 gsap.to(card, {
                   rotation: baseTilt,
                   duration: 0.95,
@@ -164,7 +267,7 @@ export function PassReviews() {
         });
 
         cards.forEach((card, idx) => {
-          const baseTilt = PASS_REVIEWS[idx]?.tiltDeg ?? 0;
+          const baseTilt = visibleDesktopReviews[idx]?.tiltDeg ?? 0;
           const quickRot = gsap.quickTo(card, 'rotation', {
             duration: 0.22,
             ease: 'power3.out',
@@ -256,7 +359,7 @@ export function PassReviews() {
 
       return () => mm.revert();
     },
-    { scope: sectionRef },
+    { dependencies: [desktopTicketsKey], scope: sectionRef },
   );
 
   // Mobile flick-to-next stacked physics card deck
@@ -266,7 +369,7 @@ export function PassReviews() {
       const topCard = mobileTopCardRef.current;
       if (!topCard) return;
 
-      const baseTilt = PASS_REVIEWS[mobileIndex]?.tiltDeg ?? 0;
+      const baseTilt = reviews[safeMobileIndex]?.tiltDeg ?? 0;
 
       gsap.fromTo(
         topCard,
@@ -318,12 +421,59 @@ export function PassReviews() {
         drag?.kill();
       };
     },
-    { dependencies: [mobileIndex], scope: sectionRef },
+    { dependencies: [safeMobileIndex, total], scope: sectionRef },
   );
 
-  const mobileActiveReview = PASS_REVIEWS[mobileIndex];
-  const mobileNextReview = PASS_REVIEWS[(mobileIndex + 1) % total];
-  const mobileThirdReview = PASS_REVIEWS[(mobileIndex + 2) % total];
+  const openWriteModal = () => {
+    setSubmittedInfo(null);
+    setFormError(null);
+    setIsWriteOpen(true);
+  };
+
+  const closeWriteModal = () => {
+    setIsWriteOpen(false);
+    setSubmittedInfo(null);
+    setFormError(null);
+  };
+
+  const handleSubmitReview = async (e: FormEvent) => {
+    e.preventDefault();
+    if (guestName.trim().length < 2) {
+      setFormError('Please enter your name.');
+      return;
+    }
+    if (quote.trim().length < 8) {
+      setFormError('Please share a few words about your visit.');
+      return;
+    }
+
+    setFormError(null);
+    setIsSubmitting(true);
+    try {
+      const result = await submitGuestReview({
+        guestName,
+        orderSummary: dishTried || 'Oasis Cafe & Restro Visit',
+        rating,
+        quote,
+        footerMeta: visitVibe,
+      });
+
+      setReviews((prev) => mergeReviews([result.review], prev));
+      setMobileIndex(0);
+      setSubmittedInfo(result);
+      setGuestName('');
+      setDishTried('');
+      setQuote('');
+      setRating(5);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const mobileActiveReview = reviews[safeMobileIndex];
+  const mobileNextReview = reviews[(safeMobileIndex + 1) % total];
+  const mobileThirdReview = reviews[(safeMobileIndex + 2) % total];
+  const displayRating = hoverRating || rating;
 
   return (
     <section
@@ -332,27 +482,49 @@ export function PassReviews() {
       className="bg-[#331A00] px-2 sm:px-4 pb-5 md:pb-6"
     >
       <div className="bg-[#FBF5EC] text-[#4B2800] rounded-[28px] sm:rounded-[44px] px-4 sm:px-10 py-12 md:py-24 max-w-[1400px] mx-auto overflow-x-clip">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 pb-5 md:pb-6">
-          <h2 className="font-display font-bold text-3xl sm:text-5xl md:text-6xl tracking-[-0.03em] leading-[1.04] text-[#4B2800]">
-            Straight from the{' '}
-            <em className="italic font-semibold text-[#D9822B]">pass.</em>
-          </h2>
-          <div className="text-left sm:text-right">
-            <p className="text-xs sm:text-base text-[#4B2800]/75 font-medium">
-              Real tables, real Patna evenings.
-            </p>
-            <p className="text-[11px] sm:text-xs text-[#4B2800]/55 mt-0.5">
-              <span className="md:hidden">
-                Flick a receipt left or right to cycle tickets
-              </span>
-              <span className="hidden md:inline">
-                Grab &amp; pull any kitchen ticket to feel it swing
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 md:pb-8">
+          <div>
+            <h2 className="font-display font-bold text-3xl sm:text-5xl md:text-6xl tracking-[-0.03em] leading-[1.04] text-[#4B2800]">
+              Straight from the{' '}
+              <em className="italic font-semibold text-[#D9822B]">pass.</em>
+            </h2>
+            <p className="mt-2 text-xs sm:text-base text-[#4B2800]/75 font-medium">
+              Real tables, real Patna evenings.{' '}
+              <span className="text-[#4B2800]/55">
+                <span className="md:hidden">
+                  Flick a receipt to cycle tickets.
+                </span>
+                <span className="hidden md:inline">
+                  Grab &amp; pull any kitchen ticket to feel it swing.
+                </span>
               </span>
             </p>
           </div>
+
+          {/* Primary Write a Review CTA */}
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={openWriteModal}
+              data-testid="write-review-btn"
+              className="oasis-pressable inline-flex items-center gap-2 rounded-full bg-[#4B2800] hover:bg-[#331A00] text-[#F2A55D] px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-bold shadow-[0_10px_24px_rgba(75,40,0,0.18)]"
+            >
+              <PenLine className="w-4 h-4" aria-hidden="true" />
+              <span>Write a review</span>
+            </button>
+            <a
+              href={OASIS_LOCATION.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="oasis-pressable inline-flex items-center gap-1 rounded-full border border-[#4B2800]/25 bg-[#FFFDF9] hover:border-[#4B2800] text-[#4B2800] px-4 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold"
+            >
+              <span>Google Maps</span>
+              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          </div>
         </div>
 
-        {/* DESKTOP: Crisp Pass Printer Slit + 4 Thermal Tickets Feeding Downward */}
+        {/* DESKTOP: Crisp Pass Printer Slit + Thermal Tickets Feeding Downward */}
         <div className="hidden md:block relative">
           <div
             aria-hidden="true"
@@ -360,9 +532,9 @@ export function PassReviews() {
           />
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 items-start pt-0">
-            {PASS_REVIEWS.map((review, idx) => (
+            {visibleDesktopReviews.map((review, idx) => (
               <article
-                key={review.ticketId}
+                key={`${review.ticketId}-${review.guestName}-${idx}`}
                 ref={(el) => {
                   ticketRefs.current[idx] = el;
                 }}
@@ -373,69 +545,367 @@ export function PassReviews() {
               </article>
             ))}
           </div>
+
+          {reviews.length > 4 && (
+            <div className="mt-9 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setShowAllDesktop((v) => !v)}
+                className="oasis-pressable rounded-full border border-[#4B2800]/25 bg-[#FFFDF9] hover:bg-[#4B2800] hover:text-[#F2A55D] text-[#4B2800] px-5 py-2 text-xs font-bold"
+              >
+                {showAllDesktop
+                  ? 'Show latest 4 reviews'
+                  : `View all ${reviews.length} guest tickets`}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* MOBILE: Compact Flickable Physics Card Deck */}
-        <div
-          data-testid="mobile-receipt-deck"
-          className="md:hidden relative mt-4 max-w-[320px] mx-auto"
-        >
+        {mobileActiveReview && (
           <div
-            aria-hidden="true"
-            className="mx-3 mb-2 h-2 rounded-full bg-gradient-to-b from-[#6B3E11] to-[#3A1E00] shadow-[0_3px_8px_rgba(51,26,0,0.2)]"
-          />
-
-          <div className="relative h-[318px]">
+            data-testid="mobile-receipt-deck"
+            className="md:hidden relative mt-4 max-w-[320px] mx-auto"
+          >
             <div
               aria-hidden="true"
-              className="pointer-events-none receipt-serrated-bottom absolute inset-x-3 top-4 bg-[#FFFDF9]/80 border border-[#4B2800]/10 px-5 pt-6 pb-7 h-[278px] scale-[0.91] rotate-[3deg] opacity-65 shadow-sm overflow-hidden"
+              className="mx-3 mb-2 h-2 rounded-full bg-gradient-to-b from-[#6B3E11] to-[#3A1E00] shadow-[0_3px_8px_rgba(51,26,0,0.2)]"
             />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none receipt-serrated-bottom absolute inset-x-1.5 top-2 bg-[#FFFDF9]/92 border border-[#4B2800]/12 px-5 pt-6 pb-7 h-[282px] scale-[0.955] -rotate-[2.4deg] opacity-85 shadow-md overflow-hidden"
-            >
-              <TicketInner review={mobileNextReview} />
-              <span className="sr-only">{mobileThirdReview.ticketId}</span>
+
+            <div className="relative h-[318px]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none receipt-serrated-bottom absolute inset-x-3 top-4 bg-[#FFFDF9]/80 border border-[#4B2800]/10 px-5 pt-6 pb-7 h-[278px] scale-[0.91] rotate-[3deg] opacity-65 shadow-sm overflow-hidden"
+              />
+              {mobileNextReview && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none receipt-serrated-bottom absolute inset-x-1.5 top-2 bg-[#FFFDF9]/92 border border-[#4B2800]/12 px-5 pt-6 pb-7 h-[282px] scale-[0.955] -rotate-[2.4deg] opacity-85 shadow-md overflow-hidden"
+                >
+                  <TicketInner review={mobileNextReview} />
+                  {mobileThirdReview && (
+                    <span className="sr-only">{mobileThirdReview.ticketId}</span>
+                  )}
+                </div>
+              )}
+
+              <article
+                key={`${mobileActiveReview.ticketId}-${safeMobileIndex}`}
+                ref={mobileTopCardRef}
+                data-testid="mobile-top-receipt"
+                className="receipt-serrated-bottom absolute inset-x-0 top-0 z-20 bg-[#FFFDF9] border border-[#4B2800]/14 shadow-[0_16px_34px_rgba(75,40,0,0.12)] px-5 pt-6 pb-7 flex flex-col justify-between min-h-[286px] cursor-grab active:cursor-grabbing select-none touch-pan-y will-change-transform"
+              >
+                <TicketInner review={mobileActiveReview} />
+              </article>
             </div>
 
-            <article
-              key={mobileActiveReview.ticketId}
-              ref={mobileTopCardRef}
-              data-testid="mobile-top-receipt"
-              className="receipt-serrated-bottom absolute inset-x-0 top-0 z-20 bg-[#FFFDF9] border border-[#4B2800]/14 shadow-[0_16px_34px_rgba(75,40,0,0.12)] px-5 pt-6 pb-7 flex flex-col justify-between min-h-[286px] cursor-grab active:cursor-grabbing select-none touch-pan-y will-change-transform"
-            >
-              <TicketInner review={mobileActiveReview} />
-            </article>
+            <div className="mt-5 flex items-center justify-center gap-4">
+              <button
+                type="button"
+                onClick={goPrevMobile}
+                data-testid="mobile-review-prev"
+                aria-label="Previous guest ticket"
+                className="oasis-pressable w-9 h-9 rounded-full border border-[#4B2800]/20 bg-[#FFFDF9] text-[#4B2800] flex items-center justify-center"
+              >
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <span
+                data-testid="mobile-review-counter"
+                className="font-mono-ticket text-xs font-semibold text-[#4B2800]/75 min-w-[54px] text-center"
+              >
+                {safeMobileIndex + 1} / {total}
+              </span>
+              <button
+                type="button"
+                onClick={goNextMobile}
+                data-testid="mobile-review-next"
+                aria-label="Next guest ticket"
+                className="oasis-pressable w-9 h-9 rounded-full border border-[#4B2800]/20 bg-[#FFFDF9] text-[#4B2800] flex items-center justify-center"
+              >
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
-
-          <div className="mt-5 flex items-center justify-center gap-4">
-            <button
-              type="button"
-              onClick={goPrevMobile}
-              data-testid="mobile-review-prev"
-              aria-label="Previous guest ticket"
-              className="oasis-pressable w-9 h-9 rounded-full border border-[#4B2800]/20 bg-[#FFFDF9] text-[#4B2800] flex items-center justify-center"
-            >
-              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-            </button>
-            <span
-              data-testid="mobile-review-counter"
-              className="font-mono-ticket text-xs font-semibold text-[#4B2800]/75 min-w-[54px] text-center"
-            >
-              {mobileIndex + 1} / {total}
-            </span>
-            <button
-              type="button"
-              onClick={goNextMobile}
-              data-testid="mobile-review-next"
-              aria-label="Next guest ticket"
-              className="oasis-pressable w-9 h-9 rounded-full border border-[#4B2800]/20 bg-[#FFFDF9] text-[#4B2800] flex items-center justify-center"
-            >
-              <ChevronRight className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
+        )}
       </div>
+
+      {/* Write a Review Modal */}
+      <AnimatePresence>
+        {isWriteOpen && (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={closeWriteModal}
+              className="fixed inset-0 bg-[#1A0D00]/65 backdrop-blur-xs"
+            />
+
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Write a review for Oasis Cafe & Restro"
+              data-testid="write-review-modal"
+              initial={{ opacity: 0, y: 24, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 24, scale: 0.96 }}
+              transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
+              className="relative z-10 w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[30px] bg-[#FBF5EC] text-[#4B2800] border border-[#4B2800]/15 shadow-2xl"
+            >
+              <div className="bg-[#331A00] text-[#FBF5EC] px-6 py-5 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <img
+                    src="images/brand/chef-mark-gold.png"
+                    alt=""
+                    className="w-8 h-9 object-contain"
+                  />
+                  <div>
+                    <h3 className="font-display font-bold text-xl text-[#FBF5EC]">
+                      Write a review
+                    </h3>
+                    <p className="text-xs text-[#F2A55D]">
+                      Pin your experience to the Oasis pass
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={closeWriteModal}
+                  aria-label="Close review form"
+                  className="oasis-pressable w-8 h-8 rounded-full bg-[#FBF5EC]/12 hover:bg-[#F2A55D] text-[#FBF5EC] hover:text-[#331A00] flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              {submittedInfo ? (
+                <div
+                  data-testid="review-submitted-state"
+                  className="p-6 sm:p-7 text-center"
+                >
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#F2A55D]/25 text-[#4B2800] mb-3">
+                    <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
+                  </div>
+                  <h4 className="font-display font-bold text-2xl text-[#4B2800]">
+                    Pinned to the Oasis pass!
+                  </h4>
+                  <p className="mt-1.5 text-sm text-[#4B2800]/75">
+                    Thank you,{' '}
+                    <span className="font-bold">
+                      {submittedInfo.review.guestName}
+                    </span>
+                    . Your receipt ticket ({submittedInfo.review.ticketId}) is
+                    now live on our review wall
+                    {submittedInfo.syncedToSheet
+                      ? ' for all guests to read.'
+                      : '.'}
+                  </p>
+
+                  <div className="mt-5 rounded-2xl bg-[#FFFDF9] border border-dashed border-[#4B2800]/25 p-4 text-left">
+                    <div className="flex items-center justify-between font-mono-ticket text-[11px] text-[#4B2800]/65">
+                      <span>{submittedInfo.review.ticketId}</span>
+                      <span>{submittedInfo.review.timestamp}</span>
+                    </div>
+                    <div className="mt-2 flex items-center gap-0.5 text-[#D9822B]">
+                      {Array.from({ length: submittedInfo.review.rating }).map(
+                        (_, i) => (
+                          <Star
+                            key={i}
+                            className="w-3.5 h-3.5 fill-current"
+                            aria-hidden="true"
+                          />
+                        ),
+                      )}
+                    </div>
+                    <p className="mt-2 font-display italic text-base text-[#4B2800]">
+                      {submittedInfo.review.quote}
+                    </p>
+                  </div>
+
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                    <a
+                      href={OASIS_LOCATION.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="oasis-pressable inline-flex items-center gap-1.5 rounded-full border border-[#4B2800]/25 bg-[#FFFDF9] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#4B2800] hover:bg-[#4B2800]/10"
+                    >
+                      <span>Also post on Google Maps</span>
+                      <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={closeWriteModal}
+                      className="oasis-pressable rounded-full bg-[#4B2800] text-[#F2A55D] px-6 py-2.5 text-xs sm:text-sm font-bold"
+                    >
+                      View on wall
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form
+                  onSubmit={handleSubmitReview}
+                  className="p-6 sm:p-7 space-y-4"
+                >
+                  {/* Star Rating Picker */}
+                  <div>
+                    <label className="block text-xs font-semibold text-[#4B2800]/75 mb-2">
+                      Your rating
+                    </label>
+                    <div className="flex items-center justify-between rounded-2xl bg-[#FFFDF9] border border-[#4B2800]/15 px-4 py-3">
+                      <div
+                        className="flex items-center gap-1.5"
+                        onMouseLeave={() => setHoverRating(0)}
+                      >
+                        {[1, 2, 3, 4, 5].map((starValue) => {
+                          const filled = starValue <= displayRating;
+                          return (
+                            <button
+                              key={starValue}
+                              type="button"
+                              data-testid={`review-star-${starValue}`}
+                              aria-label={`Rate ${starValue} out of 5 stars`}
+                              onMouseEnter={() => setHoverRating(starValue)}
+                              onClick={() => setRating(starValue)}
+                              className="oasis-pressable p-0.5 focus:outline-none"
+                            >
+                              <Star
+                                className={`w-7 h-7 transition-colors ${
+                                  filled
+                                    ? 'fill-[#D9822B] text-[#D9822B]'
+                                    : 'text-[#4B2800]/22'
+                                }`}
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <span className="text-xs font-bold text-[#8C4D0F]">
+                        {RATING_LABELS[displayRating]}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Guest Name & Dish Tried */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#4B2800]/75 mb-1.5">
+                        Your name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={60}
+                        data-testid="review-name-input"
+                        placeholder="e.g. Priya Sharma"
+                        value={guestName}
+                        onChange={(e) => setGuestName(e.target.value)}
+                        className="w-full rounded-xl border border-[#4B2800]/20 bg-[#FFFDF9] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#4B2800]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#4B2800]/75 mb-1.5">
+                        What did you try?
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={80}
+                        data-testid="review-dish-input"
+                        placeholder="e.g. Paneer Tikka, Cold Coffee"
+                        value={dishTried}
+                        onChange={(e) => setDishTried(e.target.value)}
+                        className="w-full rounded-xl border border-[#4B2800]/20 bg-[#FFFDF9] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#4B2800]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Quick Dish Chips */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_DISH_SUGGESTIONS.map((dish) => (
+                      <button
+                        key={dish}
+                        type="button"
+                        onClick={() => setDishTried(dish)}
+                        className={`oasis-pressable rounded-full px-2.5 py-1 text-[11px] font-semibold border transition-colors ${
+                          dishTried === dish
+                            ? 'bg-[#4B2800] text-[#F2A55D] border-[#4B2800]'
+                            : 'bg-[#FFFDF9] text-[#4B2800]/75 border-[#4B2800]/18 hover:border-[#4B2800]'
+                        }`}
+                      >
+                        {dish}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Visit Vibe Selector */}
+                  <div>
+                    <label className="block text-xs font-semibold text-[#4B2800]/75 mb-1.5">
+                      Visit vibe
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {VISIT_VIBES.map((vibe) => (
+                        <button
+                          key={vibe}
+                          type="button"
+                          onClick={() => setVisitVibe(vibe)}
+                          className={`oasis-pressable rounded-full px-3 py-1 text-[11px] font-semibold border transition-colors ${
+                            visitVibe === vibe
+                              ? 'bg-[#F2A55D] text-[#331A00] border-[#D9822B]'
+                              : 'bg-[#FFFDF9] text-[#4B2800]/75 border-[#4B2800]/18 hover:border-[#4B2800]'
+                          }`}
+                        >
+                          {vibe}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Review Quote */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-xs font-semibold text-[#4B2800]/75">
+                        Your review *
+                      </label>
+                      <span className="text-[11px] text-[#4B2800]/50">
+                        {quote.length}/300
+                      </span>
+                    </div>
+                    <textarea
+                      required
+                      rows={3}
+                      maxLength={300}
+                      data-testid="review-quote-input"
+                      placeholder="How was the food, coffee, and vibe at Oasis Cafe & Restro?"
+                      value={quote}
+                      onChange={(e) => setQuote(e.target.value)}
+                      className="w-full rounded-xl border border-[#4B2800]/20 bg-[#FFFDF9] px-3.5 py-2.5 text-sm leading-relaxed focus:outline-none focus:border-[#4B2800] resize-none"
+                    />
+                  </div>
+
+                  {formError && (
+                    <p className="text-xs font-semibold text-[#B83227]">
+                      {formError}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    data-testid="review-submit-btn"
+                    className="oasis-pressable w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#4B2800] hover:bg-[#331A00] disabled:opacity-60 text-[#F2A55D] py-3.5 text-sm font-bold"
+                  >
+                    <Send className="w-4 h-4" aria-hidden="true" />
+                    <span>
+                      {isSubmitting ? 'Printing ticket...' : 'Pin review to pass'}
+                    </span>
+                  </button>
+                </form>
+              )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

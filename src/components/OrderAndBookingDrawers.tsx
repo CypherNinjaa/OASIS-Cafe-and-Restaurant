@@ -10,9 +10,12 @@ import {
   Users,
   Clock,
   MapPin,
+  Tag,
+  Phone,
 } from 'lucide-react';
 import {
   OASIS_LOCATION,
+  OASIS_OFFERS,
   TABLE_SLOTS,
   type OasisDish,
 } from '../data/oasisData';
@@ -40,14 +43,23 @@ export function TableTrayDrawer({
   onClearCart,
 }: TableTrayDrawerProps) {
   const [tableNumber, setTableNumber] = useState('Dine-In · Boring Rd');
+  const [appliedOfferId, setAppliedOfferId] = useState<string | null>(
+    'opening-discount',
+  );
   const [orderPlaced, setOrderPlaced] = useState(false);
 
   const subtotal = items.reduce(
     (sum, item) => sum + item.dish.price * item.qty,
     0,
   );
-  const gst = Math.round(subtotal * 0.05);
-  const grandTotal = subtotal + gst;
+  const appliedOffer =
+    OASIS_OFFERS.find((o) => o.id === appliedOfferId) ?? null;
+  const discountAmount = appliedOffer
+    ? Math.round(subtotal * (appliedOffer.discountPercent / 100))
+    : 0;
+  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+  const gst = Math.round(discountedSubtotal * 0.05);
+  const grandTotal = discountedSubtotal + gst;
 
   const handleConfirmOrder = () => {
     setOrderPlaced(true);
@@ -152,11 +164,21 @@ export function TableTrayDrawer({
                       key={dish.id}
                       className="flex items-center gap-4 p-3 rounded-2xl bg-[#F3E6D3]/60 border border-[#4B2800]/10"
                     >
-                      <img
-                        src={dish.image}
-                        alt={dish.name}
-                        className="w-16 h-16 object-contain shrink-0 plate-shadow-soft"
-                      />
+                      {dish.image ? (
+                        <img
+                          src={dish.image}
+                          alt={dish.name}
+                          className="w-16 h-16 object-contain shrink-0 plate-shadow-soft"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-xl bg-[#4B2800]/10 border border-[#4B2800]/12 flex items-center justify-center shrink-0">
+                          <img
+                            src="images/brand/chef-mark-espresso.png"
+                            alt=""
+                            className="w-7 h-9 object-contain opacity-80"
+                          />
+                        </div>
+                      )}
                       <div className="flex-1 min-w-0">
                         <h4 className="font-display font-bold text-sm text-[#4B2800] truncate">
                           {dish.name}
@@ -218,11 +240,57 @@ export function TableTrayDrawer({
                   </select>
                 </div>
 
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-[#4B2800]/75 mb-1.5">
+                    <Tag className="w-3.5 h-3.5 text-[#D9822B]" aria-hidden="true" />
+                    <span>Apply dine-in offer</span>
+                  </label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {OASIS_OFFERS.map((offer) => {
+                      const active = appliedOfferId === offer.id;
+                      return (
+                        <button
+                          key={offer.id}
+                          type="button"
+                          onClick={() =>
+                            setAppliedOfferId(active ? null : offer.id)
+                          }
+                          aria-pressed={active}
+                          className={`oasis-pressable rounded-xl px-2 py-2 text-left border transition-colors ${
+                            active
+                              ? 'bg-[#4B2800] text-[#F2A55D] border-[#4B2800]'
+                              : 'bg-[#FBF5EC] text-[#4B2800] border-[#4B2800]/20 hover:border-[#4B2800]'
+                          }`}
+                        >
+                          <div className="text-[10px] font-extrabold leading-tight line-clamp-1">
+                            {offer.title}
+                          </div>
+                          <div
+                            className={`text-[10px] font-bold mt-0.5 ${
+                              active ? 'text-[#FBF5EC]/85' : 'text-[#8C4D0F]'
+                            }`}
+                          >
+                            {offer.discount} {active ? '✓' : ''}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <div className="space-y-1.5 text-sm">
                   <div className="flex justify-between text-[#4B2800]/75">
                     <span>Subtotal</span>
                     <span>₹{subtotal}</span>
                   </div>
+                  {appliedOffer && discountAmount > 0 && (
+                    <div className="flex justify-between font-semibold text-[#1F6F3D]">
+                      <span>
+                        {appliedOffer.title} ({appliedOffer.discountPercent}%)
+                      </span>
+                      <span>−₹{discountAmount}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-[#4B2800]/75">
                     <span>Restaurant GST (5%)</span>
                     <span>₹{gst}</span>
@@ -500,6 +568,20 @@ export function BookingModal({
                 >
                   Confirm reservation
                 </button>
+
+                <div className="pt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-[#4B2800]/70">
+                  <span>Or call us directly:</span>
+                  {OASIS_LOCATION.phones.map((num) => (
+                    <a
+                      key={num}
+                      href={`tel:+91${num}`}
+                      className="inline-flex items-center gap-1 font-bold text-[#4B2800] hover:text-[#D9822B]"
+                    >
+                      <Phone className="w-3 h-3" aria-hidden="true" />
+                      <span>{num}</span>
+                    </a>
+                  ))}
+                </div>
               </form>
             )}
           </motion.div>

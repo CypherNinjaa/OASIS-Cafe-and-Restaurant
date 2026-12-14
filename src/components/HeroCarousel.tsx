@@ -18,8 +18,8 @@ interface HeroCarouselProps {
   onOpenFullMenu: () => void;
 }
 
-// Slide 4 (Espresso Biscoff Tiramisu) flips into Oasis's rich roasted-amber surface with warm cream wordmark (matching video 0:05.0)
-const DARK_SLIDE_ID = 'espresso-biscoff-tiramisu';
+// Slide 5 (Sizzling Brownie with Ice Cream) flips into Oasis's rich roasted-amber surface with warm cream wordmark
+const DARK_SLIDE_ID = 'sizzling-brownie-ice-cream';
 const DARK_SLIDE_BG = '#9A4B12';
 
 export function HeroCarousel({
