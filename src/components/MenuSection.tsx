@@ -159,6 +159,10 @@ export function MenuSection({
   const sectionRef = useRef<HTMLElement>(null);
   const mobileRailRef = useRef<HTMLDivElement>(null);
   const isTeleportingRef = useRef(false);
+  const isUserInteractingRef = useRef(false);
+  const resumeMarqueeTimerRef = useRef<number | undefined>(undefined);
+  const isInViewportRef = useRef(true);
+  const fractionalScrollRef = useRef(0);
   const settleTimerRef = useRef<number | undefined>(undefined);
 
   const [selectedCategory, setSelectedCategory] = useState<'All' | DishCategory>(
@@ -282,8 +286,83 @@ export function MenuSection({
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.clearTimeout(settleTimerRef.current);
+      window.clearTimeout(resumeMarqueeTimerRef.current);
     };
   }, [selectedCategory, count, shouldLoop, centerOnCopyOneSlide]);
+
+  // Pause auto-marquee temporarily when user touches/drags/taps controls, then resume smoothly
+  const pauseMarqueeTemporarily = useCallback((resumeAfterMs = 2200) => {
+    isUserInteractingRef.current = true;
+    window.clearTimeout(resumeMarqueeTimerRef.current);
+    if (resumeAfterMs > 0) {
+      resumeMarqueeTimerRef.current = window.setTimeout(() => {
+        isUserInteractingRef.current = false;
+      }, resumeAfterMs);
+    }
+  }, []);
+
+  // Track viewport visibility so mobile auto-marquee only runs when visible
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        isInViewportRef.current = Boolean(entries[0]?.isIntersecting);
+      },
+      { threshold: 0.1 },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  // Continuous slow infinite horizontal marquee auto-scroll on mobile (1 -> 6 -> 1...)
+  useEffect(() => {
+    if (!shouldLoop) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let rafId = 0;
+    let lastTs = performance.now();
+    const SPEED_PX_PER_SEC = 38; // Gentle, readable slow marquee pace
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      const rail = mobileRailRef.current;
+      if (
+        rail &&
+        rail.clientWidth > 0 &&
+        isInViewportRef.current &&
+        !isUserInteractingRef.current &&
+        !isTeleportingRef.current
+      ) {
+        const cards = Array.from(rail.children) as HTMLElement[];
+        if (cards.length >= count * 3) {
+          const copyWidth = cards[count].offsetLeft - cards[0].offsetLeft;
+          if (copyWidth > 0) {
+            // Accumulate sub-pixel movement so slow speeds glide smoothly on integer-scrollLeft browsers
+            fractionalScrollRef.current += SPEED_PX_PER_SEC * dt;
+            const wholePx = Math.floor(fractionalScrollRef.current);
+            if (wholePx >= 1) {
+              fractionalScrollRef.current -= wholePx;
+              let nextLeft = rail.scrollLeft + wholePx;
+              if (nextLeft >= copyWidth * 2) {
+                nextLeft -= copyWidth;
+              } else if (nextLeft < copyWidth * 0.5) {
+                nextLeft += copyWidth;
+              }
+              rail.scrollLeft = nextLeft;
+            }
+          }
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [count, shouldLoop, selectedCategory]);
 
   const handleMobileRailScroll = () => {
     const rail = mobileRailRef.current;
@@ -319,6 +398,7 @@ export function MenuSection({
   };
 
   const stepMobileSlide = (delta: -1 | 1) => {
+    pauseMarqueeTemporarily(2600);
     const rail = mobileRailRef.current;
     if (!rail || !shouldLoop) return;
     const cards = Array.from(rail.children) as HTMLElement[];
@@ -359,6 +439,7 @@ export function MenuSection({
   };
 
   const jumpToMobileSlide = (logicalIdx: number) => {
+    pauseMarqueeTemporarily(2600);
     const rail = mobileRailRef.current;
     if (!rail) return;
     const cards = Array.from(rail.children) as HTMLElement[];
@@ -509,12 +590,18 @@ export function MenuSection({
           </div>
         </div>
 
-        {/* MOBILE: Seamless Infinite-Loop Horizontal Snap-Scroll Rail (after slide 6 loops smoothly to slide 1) */}
+        {/* MOBILE: Continuous Slow Infinite-Loop Horizontal Marquee (still touch-swipeable!) */}
         <div
           ref={mobileRailRef}
           onScroll={handleMobileRailScroll}
+          onTouchStart={() => pauseMarqueeTemporarily(0)}
+          onTouchEnd={() => pauseMarqueeTemporarily(2000)}
+          onPointerDown={() => pauseMarqueeTemporarily(0)}
+          onPointerUp={() => pauseMarqueeTemporarily(2000)}
+          onMouseEnter={() => pauseMarqueeTemporarily(0)}
+          onMouseLeave={() => pauseMarqueeTemporarily(800)}
           data-testid="mobile-menu-loop-rail"
-          className={`md:hidden flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 -mx-4 px-4 no-scrollbar ${
+          className={`md:hidden flex overflow-x-auto gap-4 pb-2 -mx-4 px-4 no-scrollbar ${
             !shouldLoop ? 'justify-center' : ''
           }`}
         >
@@ -526,7 +613,7 @@ export function MenuSection({
                 key={`${dish.id}-copy-${copy}`}
                 data-dish-id={dish.id}
                 data-logical-index={logicalIdx}
-                className="menu-card shrink-0 snap-center w-[78vw] max-w-[300px] flex flex-col rounded-[24px] bg-[#F3E6D3]/65 border border-[#4B2800]/12 overflow-hidden"
+                className="menu-card shrink-0 w-[78vw] max-w-[300px] flex flex-col rounded-[24px] bg-[#F3E6D3]/65 border border-[#4B2800]/12 overflow-hidden"
               >
                 <DishCardBody
                   dish={dish}
