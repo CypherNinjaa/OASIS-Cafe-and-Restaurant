@@ -12,7 +12,8 @@ import {
   Sparkles,
   Phone,
 } from 'lucide-react';
-import { OASIS_LOCATION } from '../data/oasisData';
+import { OASIS_HOURS, OASIS_LOCATION } from '../data/oasisData';
+import { OpenStatusBadge } from './OpeningHours';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -20,14 +21,8 @@ interface BentoCollageProps {
   onOpenFullMenu: () => void;
 }
 
-function getIsOpenNow(): boolean {
-  const hour = new Date().getHours();
-  return hour >= 11 && hour < 23;
-}
-
 export function BentoCollage({ onOpenFullMenu }: BentoCollageProps) {
   const sectionRef = useRef<HTMLElement>(null);
-  const isOpen = getIsOpenNow();
 
   // Staggered scroll entrance + smooth scroll-linked plate rotation across Bento tiles
   useGSAP(
@@ -88,12 +83,7 @@ export function BentoCollage({ onOpenFullMenu }: BentoCollageProps) {
         {/* ROW 1 — Left: Warm Caramel "dig in." block */}
         <div className="bento-animate-tile bento-card col-span-2 md:col-span-6 rounded-[24px] md:rounded-[28px] bg-[#E8964A] text-[#331A00] p-5 sm:p-8 md:p-10 min-h-[154px] md:min-h-[260px] flex flex-col justify-between relative overflow-hidden">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] md:text-xs font-bold tracking-wide px-2.5 md:px-3 py-1 rounded-full bg-[#331A00]/14 text-[#331A00]">
-              <span
-                className={`w-2 h-2 rounded-full ${isOpen ? 'bg-[#1F6F3D]' : 'bg-[#7A3500]'}`}
-              />
-              {isOpen ? 'Open Now · Boring Rd' : 'Opens 11 AM · Boring Rd'}
-            </span>
+            <OpenStatusBadge variant="bento-top" />
 
             <button
               type="button"
@@ -316,16 +306,7 @@ export function BentoCollage({ onOpenFullMenu }: BentoCollageProps) {
             <span className="inline-flex items-center justify-center w-8 h-8 md:w-9 md:h-9 rounded-full bg-[#4B2800]/12 text-[#4B2800]">
               <Clock className="w-4 h-4" aria-hidden="true" />
             </span>
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                isOpen
-                  ? 'bg-[#1F6F3D] text-[#FBF5EC]'
-                  : 'bg-[#4B2800] text-[#F2A55D]'
-              }`}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-current" />
-              {isOpen ? 'Open' : '11 AM'}
-            </span>
+            <OpenStatusBadge variant="bento-card" />
           </div>
 
           <div className="my-2">
@@ -333,20 +314,22 @@ export function BentoCollage({ onOpenFullMenu }: BentoCollageProps) {
               Opening Hours
             </h3>
             <div className="space-y-1.5 text-[10px] sm:text-xs">
-              <div className="flex items-center justify-between gap-1 bg-[#FBF5EC]/65 rounded-lg px-2 py-1">
-                <span className="font-semibold text-[#4B2800]/75">Mon–Fri</span>
-                <span className="font-bold text-[#4B2800]">11 AM – 11 PM</span>
-              </div>
-              <div className="flex items-center justify-between gap-1 bg-[#FBF5EC]/65 rounded-lg px-2 py-1">
-                <span className="font-semibold text-[#4B2800]/75">Sat–Sun</span>
-                <span className="font-bold text-[#4B2800]">10:30 – 11:30</span>
+              <div className="flex items-center justify-between gap-1 bg-[#FBF5EC]/65 rounded-lg px-2.5 py-2">
+                <span className="font-semibold text-[#4B2800]/75">
+                  {OASIS_HOURS.daysLabel}
+                </span>
+                <span className="font-bold text-[#4B2800]">
+                  {OASIS_HOURS.rangeLabel}
+                </span>
               </div>
             </div>
           </div>
 
           <div className="text-[10px] md:text-[11px] font-semibold text-[#4B2800]/75 pt-1.5 border-t border-[#4B2800]/15 flex items-center justify-between">
             <span>Last kitchen order</span>
-            <span className="font-bold text-[#4B2800]">10:30 PM</span>
+            <span className="font-bold text-[#4B2800]">
+              {OASIS_HOURS.lastOrderLabel}
+            </span>
           </div>
         </div>
       </div>

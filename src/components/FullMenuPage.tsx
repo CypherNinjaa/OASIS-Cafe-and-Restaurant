@@ -5,7 +5,6 @@ import {
   Search,
   X,
   Star,
-  Clock,
   ChevronDown,
   Plus,
   Minus,
@@ -34,6 +33,7 @@ import {
   type FullMenuSectionName,
   type OasisDish,
 } from '../data/oasisData';
+import { OpenStatusBadge, OpeningHoursInline } from './OpeningHours';
 
 interface FullMenuPageProps {
   quantities: Record<string, number>;
@@ -86,11 +86,6 @@ function getSectionIcon(section: FullMenuSectionName) {
     return Sparkles;
   }
   return UtensilsCrossed;
-}
-
-function getIsOpenNow(): boolean {
-  const hour = new Date().getHours();
-  return hour >= 11 && hour < 23;
 }
 
 function AnimatedAddControl({
@@ -196,8 +191,6 @@ export function FullMenuPage({
   );
   const [isQuickMenuOpen, setIsQuickMenuOpen] = useState(false);
   const [justAddedToast, setJustAddedToast] = useState<string | null>(null);
-
-  const isOpen = getIsOpenNow();
 
   useEffect(() => {
     if (!justAddedToast) return;
@@ -358,12 +351,7 @@ export function FullMenuPage({
                   <Star className="w-3 h-3 fill-current" aria-hidden="true" />
                   4.9
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF5EC]/12 border border-[#F2A55D]/25 px-2.5 py-0.5 text-[11px] font-bold text-[#F2A55D]">
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${isOpen ? 'bg-[#4ADE80]' : 'bg-[#F2A55D]'}`}
-                  />
-                  {isOpen ? 'Open Now · Till 11:00 PM' : 'Opens Daily · 11:00 AM'}
-                </span>
+                <OpenStatusBadge variant="menu-hero" />
                 <span className="text-xs text-[#FBF5EC]/75 font-medium">
                   {FULL_MENU_ITEMS.length} dishes · 23 categories
                 </span>
@@ -412,8 +400,7 @@ export function FullMenuPage({
                   <span>Get Directions</span>
                 </a>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4B2800]/80 border border-[#F2A55D]/20 px-3 py-1.5 text-[#FBF5EC]/80">
-                  <Clock className="w-3.5 h-3.5 text-[#F2A55D]" aria-hidden="true" />
-                  15–20 mins fresh prep
+                  <OpeningHoursInline showIcon iconClassName="w-3.5 h-3.5 text-[#F2A55D] shrink-0" />
                 </span>
               </div>
             </div>

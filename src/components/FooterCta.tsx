@@ -2,8 +2,9 @@ import { useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { MapPin, Clock, Navigation, ArrowUpRight, Phone } from 'lucide-react';
-import { OASIS_LOCATION } from '../data/oasisData';
+import { MapPin, Navigation, ArrowUpRight, Phone } from 'lucide-react';
+import { OASIS_HOURS, OASIS_LOCATION } from '../data/oasisData';
+import { OpeningHoursInline } from './OpeningHours';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -154,7 +155,8 @@ export function FooterCta({
           </div>
 
           <p className="mt-4 text-xs sm:text-sm font-medium text-[#331A00]/75">
-            Walk-ins welcome · Fresh espresso &amp; kitchen pass till 11 PM
+            Walk-ins welcome · Fresh espresso &amp; kitchen pass till{' '}
+            {OASIS_HOURS.closeLabel}
           </p>
         </div>
       </section>
@@ -182,13 +184,7 @@ export function FooterCta({
                 />
                 <span>{OASIS_LOCATION.fullAddress}</span>
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Clock
-                  className="w-3.5 h-3.5 text-[#F2A55D] shrink-0"
-                  aria-hidden="true"
-                />
-                11:00 AM – 11:00 PM Daily
-              </span>
+              <OpeningHoursInline />
               <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
                 {OASIS_LOCATION.phones.map((num) => (
                   <a

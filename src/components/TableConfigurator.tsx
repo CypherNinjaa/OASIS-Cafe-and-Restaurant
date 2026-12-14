@@ -5,7 +5,6 @@ import {
   Minus,
   Plus,
   MessageCircle,
-  PartyPopper,
 } from 'lucide-react';
 import {
   HERO_DISHES,
@@ -24,7 +23,6 @@ interface TableConfiguratorProps {
 }
 
 const STEPPER_LADDER = [1, 2, 4, 6, 8, 10, 12, 15, 20, 25, 30] as const;
-const MAX_GUESTS = 100;
 
 export function TableConfigurator({
   guests,
@@ -39,19 +37,19 @@ export function TableConfigurator({
     TABLE_SLOTS.find((s) => s.id === slotId) ?? TABLE_SLOTS[2];
   const isLargeGroup = guests >= 10;
 
-  const setClampedGuests = (value: number) => {
-    const next = Math.max(1, Math.min(MAX_GUESTS, Math.round(value)));
+  const setValidGuests = (value: number) => {
+    const next = Math.max(1, Math.round(value));
     onChangeGuests(next);
   };
 
   const stepGuests = (delta: -1 | 1) => {
     if (delta > 0) {
       const nextStep = STEPPER_LADDER.find((n) => n > guests);
-      setClampedGuests(nextStep ?? guests + 5);
+      setValidGuests(nextStep ?? guests + 5);
     } else {
       const prevSteps = STEPPER_LADDER.filter((n) => n < guests);
       const prevStep = prevSteps[prevSteps.length - 1];
-      setClampedGuests(prevStep ?? 1);
+      setValidGuests(prevStep ?? 1);
     }
   };
 
@@ -148,12 +146,12 @@ export function TableConfigurator({
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-xs font-semibold text-[#FBF5EC]/85">
-                    Exact headcount (up to {MAX_GUESTS})
+                    Exact headcount
                   </span>
                   <div className="inline-flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setClampedGuests(guests - 1)}
+                      onClick={() => setValidGuests(guests - 1)}
                       aria-label="Decrease guests"
                       className="oasis-pressable w-8 h-8 rounded-lg bg-[#331A00] text-[#F2A55D] border border-[#F2A55D]/25 flex items-center justify-center hover:bg-[#F2A55D] hover:text-[#331A00]"
                     >
@@ -162,19 +160,18 @@ export function TableConfigurator({
                     <input
                       type="number"
                       min={1}
-                      max={MAX_GUESTS}
                       data-testid="custom-guests-input"
                       aria-label="Custom number of guests"
                       value={guests}
                       onChange={(e) => {
                         const parsed = parseInt(e.target.value, 10);
-                        if (!Number.isNaN(parsed)) setClampedGuests(parsed);
+                        if (!Number.isNaN(parsed)) setValidGuests(parsed);
                       }}
-                      className="w-16 h-8 rounded-lg bg-[#331A00] border border-[#F2A55D]/35 text-center text-sm font-bold text-[#FBF5EC] focus:outline-none focus:border-[#F2A55D]"
+                      className="w-20 h-8 rounded-lg bg-[#331A00] border border-[#F2A55D]/35 text-center text-sm font-bold text-[#FBF5EC] focus:outline-none focus:border-[#F2A55D]"
                     />
                     <button
                       type="button"
-                      onClick={() => setClampedGuests(guests + 1)}
+                      onClick={() => setValidGuests(guests + 1)}
                       aria-label="Increase guests"
                       className="oasis-pressable w-8 h-8 rounded-lg bg-[#331A00] text-[#F2A55D] border border-[#F2A55D]/25 flex items-center justify-center hover:bg-[#F2A55D] hover:text-[#331A00]"
                     >
@@ -188,7 +185,7 @@ export function TableConfigurator({
                     <button
                       key={preset}
                       type="button"
-                      onClick={() => setClampedGuests(preset)}
+                      onClick={() => setValidGuests(preset)}
                       className={`oasis-pressable rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
                         guests === preset
                           ? 'bg-[#F2A55D] text-[#331A00] border-[#F2A55D]'
@@ -198,10 +195,6 @@ export function TableConfigurator({
                       {preset}
                     </button>
                   ))}
-                  <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-bold text-[#F2A55D]">
-                    <PartyPopper className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>15% Birthday &amp; Kitty Party OFF</span>
-                  </span>
                 </div>
               </div>
             )}
@@ -251,8 +244,8 @@ export function TableConfigurator({
             </div>
             <p className="mt-1 text-xs sm:text-sm text-[#FBF5EC]/65">
               {guests} {guests === 1 ? 'guest' : 'guests'} ·{' '}
-              {selectedSlot.label} ({selectedSlot.time}) · Final bill &amp;
-              offers calculated at counter
+              {selectedSlot.label} · Final bill &amp; offers calculated at
+              counter
             </p>
 
             <div className="mt-5 md:mt-6 flex flex-wrap items-center gap-3">
@@ -301,9 +294,8 @@ export function TableConfigurator({
             <button
               type="button"
               onClick={() => stepGuests(1)}
-              disabled={guests >= MAX_GUESTS}
               aria-label="More guests"
-              className="oasis-pressable w-8 h-8 rounded-full hover:bg-[#FBF5EC]/12 disabled:opacity-30 flex items-center justify-center"
+              className="oasis-pressable w-8 h-8 rounded-full hover:bg-[#FBF5EC]/12 flex items-center justify-center"
             >
               <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </button>

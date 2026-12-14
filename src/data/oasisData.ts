@@ -59,6 +59,22 @@ export interface OasisOffer {
   note: string;
 }
 
+export const OASIS_HOURS = {
+  daysLabel: 'Mon – Sun',
+  openLabel: '10:30 AM',
+  closeLabel: '11:30 PM',
+  rangeLabel: '10:30 AM – 11:30 PM',
+  lastOrderLabel: '11:00 PM',
+  openMinutes: 10 * 60 + 30,
+  closeMinutes: 23 * 60 + 30,
+} as const;
+
+export function isOasisOpenNow(): boolean {
+  const now = new Date();
+  const mins = now.getHours() * 60 + now.getMinutes();
+  return mins >= OASIS_HOURS.openMinutes && mins < OASIS_HOURS.closeMinutes;
+}
+
 export const OASIS_LOCATION = {
   brandName: 'Oasis Cafe & Restro',
   shortName: 'Oasis',
@@ -75,7 +91,7 @@ export const OASIS_LOCATION = {
     dms: '25°36\'50.8"N 85°07\'00.6"E',
   },
   mapsUrl: 'https://maps.app.goo.gl/Tatjyie5FPosLow18',
-  hours: 'Open Daily · 11:00 AM – 11:00 PM',
+  hours: `${OASIS_HOURS.daysLabel} · ${OASIS_HOURS.rangeLabel}`,
   avgGuestSpend: 350,
 } as const;
 

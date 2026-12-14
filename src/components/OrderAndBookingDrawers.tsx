@@ -411,8 +411,8 @@ export function BookingModal({
     TABLE_SLOTS.find((s) => s.id === slotId) ?? TABLE_SLOTS[2];
   const isLargeGroup = guests >= 10;
 
-  const setClampedGuests = (value: number) => {
-    onChangeGuests(Math.max(1, Math.min(100, Math.round(value))));
+  const setValidGuests = (value: number) => {
+    onChangeGuests(Math.max(1, Math.round(value)));
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -568,12 +568,12 @@ export function BookingModal({
                   <div>
                     <label className="flex items-center gap-1.5 text-xs font-semibold text-[#4B2800]/75 mb-1.5">
                       <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Guests (1–100)</span>
+                      <span>Guests</span>
                     </label>
                     <div className="flex items-center gap-1.5 rounded-xl border border-[#4B2800]/20 bg-[#FFFDF9] px-2 py-1.5">
                       <button
                         type="button"
-                        onClick={() => setClampedGuests(guests - 1)}
+                        onClick={() => setValidGuests(guests - 1)}
                         aria-label="Decrease guests"
                         className="oasis-pressable w-7 h-7 rounded-lg bg-[#4B2800]/10 hover:bg-[#4B2800] hover:text-[#F2A55D] flex items-center justify-center"
                       >
@@ -582,19 +582,18 @@ export function BookingModal({
                       <input
                         type="number"
                         min={1}
-                        max={100}
                         required
                         data-testid="booking-guests-input"
                         value={guests}
                         onChange={(e) => {
                           const parsed = parseInt(e.target.value, 10);
-                          if (!Number.isNaN(parsed)) setClampedGuests(parsed);
+                          if (!Number.isNaN(parsed)) setValidGuests(parsed);
                         }}
                         className="w-full text-center text-sm font-bold bg-transparent focus:outline-none"
                       />
                       <button
                         type="button"
-                        onClick={() => setClampedGuests(guests + 1)}
+                        onClick={() => setValidGuests(guests + 1)}
                         aria-label="Increase guests"
                         className="oasis-pressable w-7 h-7 rounded-lg bg-[#4B2800]/10 hover:bg-[#4B2800] hover:text-[#F2A55D] flex items-center justify-center"
                       >
@@ -621,14 +620,6 @@ export function BookingModal({
                     </select>
                   </div>
                 </div>
-
-                {isLargeGroup && (
-                  <p className="rounded-xl bg-[#F2A55D]/20 border border-[#D9822B]/30 px-3 py-2 text-xs font-semibold text-[#4B2800]">
-                    🎉 Hosting a birthday or kitty party for {guests} guests?
-                    Mention it below — applicable offers are confirmed at the
-                    counter!
-                  </p>
-                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
