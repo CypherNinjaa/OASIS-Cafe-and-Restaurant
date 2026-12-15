@@ -36,15 +36,15 @@ function getViewFromLocation(): ActiveView {
 const VIEW_SEO: Record<ActiveView, { title: string; description: string }> = {
   home: {
     title:
-      'Oasis Cafe & Restro — Best Cafe & Restaurant on Boring Road Chauraha, Patna',
+      'Oasis Cafe & Restro — Best Cafe & Restaurant on Boring Road, Patna',
     description:
-      'Oasis Cafe & Restro at Jagdish Complex, Boring Road Chauraha, Patna. 250+ Tandoor, North Indian, Chinese, South Indian, Pasta, Cold Coffee & Shakes. 10% Opening & Student ID Discount, 15% Birthday & Kitty Party Offer. Book a table on WhatsApp.',
+      'Oasis Cafe & Restro at Dhiraj Complex, 1st Floor, opposite Lata Kunj, Boring Road, Patna - 800001. 250+ Tandoor, North Indian, Chinese, South Indian, Pasta, Cold Coffee & Shakes. 10% Opening & Student ID Discount, 15% Birthday & Kitty Party Offer.',
   },
   menu: {
     title:
-      'Full Menu (256 Dishes) — Oasis Cafe & Restro, Boring Road Chauraha, Patna',
+      'Full Menu (256 Dishes) — Oasis Cafe & Restro, Boring Road, Patna',
     description:
-      'Explore the complete 256-item menu of Oasis Cafe & Restro, Boring Road Chauraha, Patna: Paneer Tikka, Hyderabadi Biryani, Butter Chicken, Dosas, Cold Coffee, Shakes, Mojitos & Desserts.',
+      'Explore the complete 256-item menu of Oasis Cafe & Restro, Dhiraj Complex, Boring Road, Patna: Paneer Tikka, Hyderabadi Biryani, Butter Chicken, Dosas, Cold Coffee, Shakes, Mojitos & Desserts.',
   },
   legal: {
     title:

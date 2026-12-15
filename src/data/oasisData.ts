@@ -78,11 +78,11 @@ export function isOasisOpenNow(): boolean {
 export const OASIS_LOCATION = {
   brandName: 'Oasis Cafe & Restro',
   shortName: 'Oasis',
-  street: 'Jagdish Complex, Above Fashion Camp, Boring Road Chauraha',
-  shortStreet: 'Boring Road Chauraha',
-  cityLine: 'Patna, Bihar 800023',
+  street: 'Dhiraj Complex, 1st Floor, opposite Lata Kunj, Boring Road',
+  shortStreet: 'Boring Road',
+  cityLine: 'Patna, Bihar 800001',
   fullAddress:
-    'Jagdish Complex, Above Fashion Camp, Boring Road Chauraha, Patna, Bihar 800023',
+    'Dhiraj Complex, 1st Floor, opposite Lata Kunj, Boring Road, Patna, Bihar 800001',
   phones: ['9631433477', '7070095467'] as const,
   whatsappNumber: '917070095467',
   coordinates: {
@@ -107,7 +107,7 @@ export const OASIS_OFFERS: OasisOffer[] = [
     discountPercent: 10,
     title: 'Opening Discount',
     subtitle:
-      'Celebrate with us on Boring Road Chauraha and enjoy flat 10% off your dine-in order.',
+      'Celebrate with us on Boring Road, Patna and enjoy flat 10% off your dine-in order.',
     note: 'Valid on dine-in orders · Mention at billing',
   },
   {
@@ -238,7 +238,7 @@ export const MARQUEE_ITEMS: string[] = [
   'Student ID Discount · 10% OFF',
   'Birthday & Kitty Party · 15% OFF',
   '240+ Dishes & Craft Drinks',
-  'Boring Road Chauraha, Patna',
+  'Boring Road, Patna',
   'Tandoor · Chinese · Cafe · South Indian',
   'Walk-ins & table bookings',
 ];
@@ -286,7 +286,7 @@ export const CRAFT_STEPS: CraftStep[] = [
     stepNumber: '03',
     title: 'Served piping hot',
     description:
-      'Straight from our Boring Road Chauraha pass to your table—crafted for unhurried Patna conversations.',
+      'Straight from our Boring Road pass to your table—crafted for unhurried Patna conversations.',
     image: 'images/dishes/plate-mix-sauce-pasta.png',
   },
 ];
@@ -341,7 +341,7 @@ export const PASS_REVIEWS: PassReview[] = [
     orderSummary: 'Butter Chicken, Oasis Platter & Mojitos',
     rating: 5,
     quote:
-      '“Hosted a birthday dinner here with the 15% party discount. Warm ambiance, huge menu variety, and zero wait time at Jagdish Complex.”',
+      '“Hosted a birthday dinner here with the 15% party discount. Warm ambiance, huge menu variety, and zero wait time at Dhiraj Complex.”',
     footerMeta: 'Birthday Celebration · Reserved',
     tiltDeg: 2.1,
   },

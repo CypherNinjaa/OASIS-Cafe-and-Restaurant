@@ -92,8 +92,8 @@ export function TableConfigurator({
             <em className="italic font-semibold text-[#F2A55D]">table.</em>
           </h2>
           <p className="mt-2.5 md:mt-4 text-sm sm:text-base text-[#FBF5EC]/75 max-w-md leading-relaxed">
-            Pick your party size and dining slot at our Boring Road Chauraha
-            dining room. Solo coffee, family dinner, or 10+ group celebrations —
+            Pick your party size and dining slot at our Boring Road dining
+            room. Solo coffee, family dinner, or 10+ group celebrations —
             reserve directly on WhatsApp.
           </p>
 

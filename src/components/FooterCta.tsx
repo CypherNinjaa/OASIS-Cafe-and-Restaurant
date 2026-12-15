@@ -128,7 +128,7 @@ export function FooterCta({
         {/* Center CTA Stack */}
         <div className="relative z-10 max-w-xl mx-auto text-center">
           <p className="text-xs sm:text-base font-bold text-[#331A00]/80 mb-2.5">
-            Open daily · Boring Road Chauraha, Patna
+            Open daily · Boring Road, Patna
           </p>
           <h2 className="font-display font-bold text-5xl sm:text-7xl tracking-[-0.035em] leading-[0.98] text-[#FBF5EC]">
             Hungry{' '}
@@ -269,8 +269,8 @@ export function FooterCta({
 
         <div className="max-w-[1320px] mx-auto pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#FBF5EC]/55">
           <span>
-            © {new Date().getFullYear()} Oasis Cafe &amp; Restro · Boring Road
-            Chauraha, Patna
+            © {new Date().getFullYear()} Oasis Cafe &amp; Restro · Boring Road,
+            Patna
           </span>
           <span>
             Final bill, GST &amp; offers calculated at counter ·{' '}

@@ -52,7 +52,7 @@ export function TableTrayDrawer({
   onDecrementDish,
   onClearCart,
 }: TableTrayDrawerProps) {
-  const [tableNumber, setTableNumber] = useState('Dine-In · Boring Rd Chauraha');
+  const [tableNumber, setTableNumber] = useState('Dine-In · Boring Road');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [orderNote, setOrderNote] = useState('');
@@ -144,7 +144,7 @@ export function TableTrayDrawer({
                   Your order tray
                 </h2>
                 <p className="text-xs text-[#4B2800]/70 mt-0.5">
-                  Oasis Cafe &amp; Restro · Boring Road Chauraha
+                  Oasis Cafe &amp; Restro · Boring Road
                 </p>
               </div>
               <button
@@ -312,7 +312,7 @@ export function TableTrayDrawer({
                     onChange={(e) => setTableNumber(e.target.value)}
                     className="w-full rounded-xl border border-[#4B2800]/20 bg-[#FBF5EC] px-3 py-2 text-xs font-semibold text-[#4B2800]"
                   >
-                    <option value="Dine-In · Boring Rd Chauraha">
+                    <option value="Dine-In · Boring Road">
                       Dine-In · At Cafe
                     </option>
                     <option value="Patio Seating">Patio Seating</option>

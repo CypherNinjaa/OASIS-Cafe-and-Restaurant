@@ -101,7 +101,7 @@ const SECTION_META: Record<
     difficulty: 'Chef Signature',
     bgHex: '#F6EBDC',
     cardBgHex: '#E8C59E',
-    defaultDesc: 'Freshly prepared signature from our Boring Road Chauraha kitchen.',
+    defaultDesc: 'Freshly prepared signature from our Boring Road kitchen.',
   },
   'Coffee & Cold Brews': {
     category: 'Cafe & Sweets',

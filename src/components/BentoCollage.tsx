@@ -236,10 +236,10 @@ export function BentoCollage({ onOpenFullMenu }: BentoCollageProps) {
 
           <div className="my-2">
             <h3 className="font-display font-bold text-base sm:text-lg md:text-2xl leading-tight text-[#4B2800]">
-              Boring Road Chauraha
+              Boring Road, Patna
             </h3>
             <p className="mt-1 text-[11px] md:text-xs text-[#4B2800]/75 leading-snug">
-              Jagdish Complex, Above Fashion Camp, Patna 800023
+              Dhiraj Complex, 1st Floor, opposite Lata Kunj, Patna - 800001
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-bold text-[#8C4D0F]">
               {OASIS_LOCATION.phones.map((num) => (
